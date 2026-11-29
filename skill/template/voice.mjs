@@ -382,40 +382,52 @@ async function importVoice() {
 }
 
 // ---------- One continuous narration file (Kokoro, Google AI Studio, or the person's own) -> voice files ----------
+/**
+ * One continuous narration (WAV or MP3: ElevenLabs, Google AI Studio, the person's own voice) fitted to the lines.
+ * The natural pauses stay as they are: the file is cut only in its silences, choosing the cuts whose line lengths best
+ * match the text (a dynamic programme over every pause), so each line starts on its real first word.
+ */
 async function importAudio() {
   const file = args[0] && !args[0].startsWith('--') ? path.resolve(args[0]) : null
   if (!file || !fs.existsSync(file)) die('NO_FILE: give the WAV or MP3 to fit to the script: node voice.mjs import-audio <file>')
-  const story = readStory(), vdir = path.join(PROJECT, 'voice'), cache = path.join(vdir, 'cache')
+  const story = readStory(), vdir = path.join(PROJECT, 'voice'), cache = path.join(vdir, 'cache'), r3 = (v) => Math.round(v * 1000) / 1000
   fs.mkdirSync(cache, { recursive: true })
-  const norm = path.join(cache, 'import-normalized.wav')
-  await ffmpeg('-y', '-i', file, '-ar', '44100', '-ac', '1', '-c:a', 'pcm_s16le', norm)
-  const total = wavSeconds(norm), pause = Number(opt('--pause', 0.08)), speed = Number(opt('--speed', 1))
-  const r3 = (v) => Math.round(v * 1000) / 1000
-  const sizes = story.beats.map((b) => Math.max(1, clean(b.line).split(/\s+/).length))
-  const sum = sizes.reduce((a, b) => a + b, 0)
-  const lines = [], parts = []; let t = 0, used = 0
-  for (const [i, beat] of story.beats.entries()) {
-    const text = clean(beat.line)
-    const a = total * used / sum
-    used += sizes[i]
-    const b = total * used / sum
-    const from = Math.max(0, a - 0.03), len = Math.min(total, b + 0.03) - from
-    const wav = path.join(cache, `import_${i}.wav`)
-    await ffmpeg('-y', '-ss', from.toFixed(3), '-i', norm, '-t', Math.max(0.05, len).toFixed(3), ...(speed !== 1 ? ['-af', `atempo=${speed}`] : []), '-ar', '44100', '-ac', '1', '-c:a', 'pcm_s16le', wav)
-    const dur = wavSeconds(wav)
-    const words = spreadWords(text, dur).map(([w, s, e]) => ({ word: w, start: r3(t + s), end: r3(t + e) }))
-    lines.push({ index: i, text, start: r3(t), end: r3(t + dur), words })
-    parts.push(wav); t += dur
-    if (i < story.beats.length - 1 && pause > 0) { parts.push(await silence(cache, pause)); t += pause }
-  }
-  parts.push(await silence(cache, 0.6)); t += 0.6
-  const list = path.join(vdir, 'concat.txt')
-  fs.writeFileSync(list, parts.map((f) => `file '${f.replace(/\\/g, '/').replace(/'/g, "'\\''")}'\n`).join(''))
-  await ffmpeg('-y', '-f', 'concat', '-safe', '0', '-i', list, '-c:a', 'libmp3lame', '-q:a', '2', path.join(vdir, 'voice.mp3'))
-  fs.rmSync(list, { force: true })
-  fs.writeFileSync(path.join(vdir, 'timing.json'), JSON.stringify({ provider: 'imported-audio', voice: 'imported', duration: r3(t), lines }, null, 1))
+  const SR = 16000, rd = spawnSync(await ffmpegPath(), ['-v', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', String(SR), '-'], { maxBuffer: 1 << 30 })
+  if (rd.status !== 0) die(`Could not read ${path.basename(file)}.`)
+  const x = new Float32Array(rd.stdout.buffer, rd.stdout.byteOffset, Math.floor(rd.stdout.length / 4)), hop = SR / 100, nF = Math.floor(x.length / hop)
+  const db = new Float32Array(nF); let peak = -120
+  for (let f = 0; f < nF; f++) { let e = 0; for (let k = 0; k < hop; k++) { const v = x[f * hop + k]; e += v * v } db[f] = 10 * Math.log10(e / hop + 1e-12); peak = Math.max(peak, db[f]) }
+  const thr = peak - Number(opt('--silence', 32)), quiet = (f) => db[f] < thr
+  let a = 0; while (a < nF && quiet(a)) a++
+  let b = nF - 1; while (b > a && quiet(b)) b--
+  // the pauses inside the speech: [start, end] in seconds, 70 ms or longer
+  const gaps = []; for (let f = a; f <= b; f++) if (quiet(f)) { let g = f; while (g <= b && quiet(g)) g++; if (g - f >= 7) gaps.push([f / 100, g / 100]); f = g }
+  const t0 = a / 100, t1 = (b + 1) / 100, n = story.beats.length
+  if (gaps.length < n - 1) die(`ALIGN: found ${gaps.length} pauses for ${n} lines. Ask for a reading with a short breath between sentences, or use import-lines with one file per line.`)
+  const texts = story.beats.map((bt) => clean(bt.line))
+  const spoken = (tx) => tx.replace(/\d+/g, (m) => 'x'.repeat(m.length === 1 ? 5 : m.length === 2 ? 11 : 16)).replace(/(^|\s)h(\s|$)/g, '$1heure$2')   // digits are said as words: 23 h 59 is long
+  const w = story.beats.map((bt, i) => spoken(bt.spoken ?? texts[i]).replace(/\s+/g, '').length + 4), W = w.reduce((p, q) => p + q, 0)
+  const speech = (t1 - t0) - gaps.reduce((p, g) => p + g[1] - g[0], 0), exp = w.map((v) => (v / W) * speech)
+  // cut c: 0 = the start, 1..G = gap g-1, G+1 = the end. A line runs from the end of one cut to the start of the next.
+  const G = gaps.length, cs = (c) => (c === 0 ? t0 : gaps[c - 1][1]), ce = (c) => (c === G + 1 ? t1 : gaps[c - 1][0])
+  const inner = (c0, c1) => { let s0 = 0; for (let g = c0; g < c1 - 1; g++) s0 += gaps[g][1] - gaps[g][0]; return s0 }   // pauses left inside a line
+  const INF = 1e18, cost = Array.from({ length: n + 1 }, () => new Float64Array(G + 2).fill(INF)), from = Array.from({ length: n + 1 }, () => new Int32Array(G + 2).fill(-1))
+  cost[0][0] = 0
+  for (let i = 1; i <= n; i++) for (let c1 = i; c1 <= G + 1 - (n - i); c1++) { if (i === n && c1 !== G + 1) continue
+    for (let c0 = i - 1; c0 < c1; c0++) { if (cost[i - 1][c0] === INF) continue
+      const d = ce(c1) - cs(c0) - inner(c0, c1), e = exp[i - 1], gapBonus = c1 <= G ? Math.min(0.6, gaps[c1 - 1][1] - gaps[c1 - 1][0]) : 0
+      const v = cost[i - 1][c0] + ((d - e) * (d - e)) / Math.max(0.25, e) - 0.8 * gapBonus
+      if (v < cost[i][c1]) { cost[i][c1] = v; from[i][c1] = c0 } } }
+  const cuts = [G + 1]; for (let i = n, c = G + 1; i > 0; i--) { c = from[i][c]; cuts.unshift(c) }
+  const lines = []
+  for (let i = 0; i < n; i++) { const s0 = cs(cuts[i]), e0 = ce(cuts[i + 1]), words = spreadWords(texts[i], e0 - s0).map(([wd, ws, we]) => ({ word: wd, start: r3(s0 + ws), end: r3(s0 + we) }))
+    lines.push({ index: i, text: texts[i], start: r3(s0), end: r3(e0), words }) }
+  const out = path.join(vdir, 'voice.mp3'); fs.rmSync(out, { force: true })
+  await ffmpeg('-i', file, '-af', 'apad=pad_dur=0.6', '-ar', '44100', '-ac', '1', '-c:a', 'libmp3lame', '-q:a', '2', out)
+  const total = x.length / SR + 0.6
+  fs.writeFileSync(path.join(vdir, 'timing.json'), JSON.stringify({ provider: 'imported-audio', voice: 'imported', duration: r3(total), lines }, null, 1))
   await mouthData(vdir, story.fps ?? 30)
-  console.log(`Done: voice/voice.mp3 (${t.toFixed(1)}s), voice/timing.json (${lines.length} lines) and voice/mouth.json from ${path.basename(file)}.`)
+  console.log(`Done: voice/voice.mp3 (${total.toFixed(1)}s), voice/timing.json (${lines.length} lines, cut in ${n - 1} of ${G} pauses) and voice/mouth.json from ${path.basename(file)}.`)
 }
 
 /** One audio file per line (voice/lines/line_000.wav ...: kokoro_lines.py, or any recording cut per line): exact line timing. */

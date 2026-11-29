@@ -77,7 +77,9 @@ CHOISIS UNE OPTION POUR LA VOIX.
 
 3) Mon propre audio — [GRATUIT] tu m'envoies l'audio à utiliser pour la vidéo (ta voix, par exemple).
 
-Do not offer any other provider, key or service here. Do not install anything before they pick.
+4) ElevenLabs — [CRÉDITS] la voix la plus naturelle, comme un vrai créateur TikTok (seulement si la personne a un compte ElevenLabs connecté à l'agent).
+
+Offer option 4 only when an ElevenLabs connector or tool is available to you; never ask for an ElevenLabs key in the chat. Do not offer any other provider. Do not install anything before they pick. If the person finds Kokoro robotic, say plainly that option 3 or 4 sounds human and Kokoro does not.
 
 - **1 — Kokoro TTS.** First print `Téléchargement de Kokoro TTS...`. Then, without asking anything else and without showing code:
   - **On Windows:**
@@ -100,6 +102,8 @@ Do not offer any other provider, key or service here. Do not install anything be
   5. **Google AI Studio will not generate audio longer than 30 seconds.** Split the approved script into 30-second chunks at beat boundaries (about 105 French words or 125 English words maximum per chunk, never mid-sentence). For each chunk in order: clear the text box, paste that chunk, keep the same voice, run it, wait until it finishes, and save the WAV into the workspace as `chunk-1.wav`, `chunk-2.wav`, ... Start the next chunk only after the previous one has finished. If the download button will not produce a file, ask the person to save that chunk's WAV to Downloads.
   6. Merge the numbered WAVs in **exact order** into one file (`ffmpeg -f concat -safe 0 -i list.txt -c copy voice-source.wav`), then run `node voice.mjs import-audio voice-source.wav`. Check that `voice/voice.mp3`, `voice/timing.json` and `voice/mouth.json` all exist.
 - **3 — The person's own audio.** Ask only for the path to their audio file (WAV or MP3); accept a drop into the workspace. Check the file exists and is readable, then run `node voice.mjs import-audio <file>` to fit it to the approved script and write `voice/voice.mp3`, `voice/timing.json` and `voice/mouth.json`. Do not generate anything and do not ask for a key. If their file does not cover every line, say so plainly and offer option 1 or 2 instead.
+
+- **4 — ElevenLabs.** Search French voices made for short videos (`social_media`, sorted by use): good picks are "Hugo – Punchy French Creator", "Léo – Energetic & Engaging", "Anatole – Teenager-like voice". First make a 10-second sample of the hook with 2–3 voices (one take each) and let the person pick. Then **price the full narration** (an estimate before generating) and generate it **in one piece** with the model that takes audio direction (eleven_v4), the script as flowing paragraphs, numbers written as words ("vingt-trois heures cinquante-neuf"), "…" before a reveal. Download the MP3 into the workspace and run `node voice.mjs import-audio <file>`: it cuts the file in its real pauses, so every line starts on its first word and the natural rhythm stays.
 
 **After any option, first tell the person in bold that the audio is ready** — for example `**AUDIO PRÊT — voix générée (60,8 s, 51 lignes).**` with the duration and line count. Only then go to step 5. If the person later dislikes the voice, regenerate it with another voice or another file instead of arguing.
 
@@ -132,15 +136,15 @@ Write `scenes/<name>.js`. Read `look.md` (shot rules) and `api.md` (what you can
 
 ### 7. Render (STOP)
 
-`node render.mjs video`. It refuses while any frame has a `CLIP` problem and prints `CLIP at <time> (beat N): …`: fix those and run it again. Give the person `out/video.mp4` (the full path) and ask what to change. To change one part, edit only that line's block and render again. You can't see motion or hear sound: tell them to watch and listen once.
+`node render.mjs video --jobs 4` (4 pieces rendered side by side, then joined: much faster; use the number of cores, 2 on a small laptop). It refuses while any frame has a `CLIP` problem and prints `CLIP at <time> (beat N): …`: fix those and run it again. Give the person `out/video.mp4` (the full path) and ask what to change. To change one part, edit only that line's block and render again. You can't see motion or hear sound: tell them to watch and listen once.
 
 Optional live view: `node render.mjs preview` (start it in the background); the person opens the printed address and clicks to play with sound.
 
 ## Voice files
 
-The only three voice routes are the ones in step 4: Kokoro TTS, Google AI Studio in the browser, or the person's own audio file. No API key, `.env`, or paid voice service is part of this skill. Never ask the person for a key, and never ask them to paste a key into the chat.
+The voice routes are the ones in step 4: Kokoro TTS, Google AI Studio in the browser, the person's own audio file, or ElevenLabs through a connected account. No API key or `.env` is part of this skill. Never ask the person for a key, and never ask them to paste a key into the chat.
 
-`import-audio` fits one continuous narration file (WAV or MP3) to the approved lines and writes `voice/voice.mp3`, `voice/timing.json` and `voice/mouth.json`. Check all three exist before moving on.
+`import-audio` fits one continuous narration file (WAV or MP3) to the approved lines, cutting only in its silences, and writes `voice/voice.mp3`, `voice/timing.json` and `voice/mouth.json`. Check all three exist before moving on.
 
 ## Rules that don't bend
 

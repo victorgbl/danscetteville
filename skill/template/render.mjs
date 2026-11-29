@@ -6,7 +6,8 @@
 //                                        (sound.music: false) or a track the person owns (story.music).
 // node render.mjs preview               serve the project, open the printed URL to watch it live
 // node render.mjs history              the recent videos' places, themes and seeds (pick others for a new one)
-// options for video: --until <sec> (render only the start, e.g. a preview loop), --out <file>, --silent (no audio)
+// options for video: --until <sec> (render only the start, e.g. a preview loop), --out <file>, --silent (no audio),
+//                     --jobs <n> (render n pieces at once, then join them: faster on a computer with several cores)
 // Every command checks the place plan (story.json "places") and the history; video refuses until both are clean.
 
 import http from 'node:http'
@@ -112,11 +113,13 @@ if (cmd === 'preview') {
     const opt = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null }
     const silent = process.argv.includes('--silent')
     const until = opt('--until') ? Math.min(DUR, Number(opt('--until'))) : DUR
+    // a piece of a --jobs render: picture only, from --from to --until, with its sound events and frame problems
+    const pieceOut = opt('--piece'), from = pieceOut ? Number(opt('--from') ?? 0) : 0, jobs = pieceOut ? 1 : Math.max(1, Number(opt('--jobs') ?? 1))
     const voice = !silent && fs.existsSync(path.join(ROOT, 'voice/voice.mp3')) ? path.join(ROOT, 'voice/voice.mp3') : null
     const music = !silent && story.music && fs.existsSync(path.resolve(ROOT, story.music)) ? path.resolve(ROOT, story.music) : null
     // 1. the sound under the picture: the soundtrack made in code (voice + score or the person's music), or the voice and music as they are
     let base = null
-    if (!silent) {
+    if (!silent && !pieceOut) {
       try { base = await (await import('./audio/soundtrack.mjs')).soundtrack(ROOT, story) } catch (e) { console.error('soundtrack failed, using the voice alone:', e.message) }
       if (!base && (voice || music)) {
         const mv = story.musicVolume ?? (voice ? 0.15 : 0.8), b = path.join(ROOT, 'out', 'base.wav'), a = []
@@ -127,20 +130,34 @@ if (cmd === 'preview') {
     }
     // 2. the picture, rendered silent; the directing helpers log what appears on screen as it goes (for the sound effects)
     const outFile = opt('--out') ? path.resolve(opt('--out')) : path.join(ROOT, 'out', 'video.mp4')
-    const partFile = outFile.replace(/\.mp4$/, '') + '.part.mp4', pictureFile = outFile.replace(/\.mp4$/, '') + '.picture.mp4'
-    const args = ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-t', until.toFixed(3), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart', pictureFile]
+    const partFile = outFile.replace(/\.mp4$/, '') + '.part.mp4', pictureFile = pieceOut ? path.resolve(pieceOut) : outFile.replace(/\.mp4$/, '') + '.picture.mp4'
+    const N = Math.round(until * FPS), N0 = Math.round(from * FPS), clips = [], events = []
+    let code = 0
+    if (jobs > 1) {   // split the frames into pieces, render them side by side in child processes, then join them
+      const cuts = [...Array(jobs + 1)].map((_, i) => Math.round((N * i) / jobs) / FPS), kids = []
+      for (let i = 0; i < jobs; i++) {
+        const piece = path.join(ROOT, 'out', `piece_${i}.mp4`)
+        kids.push(new Promise((ok) => { const c = spawn(process.execPath, [path.join(ROOT, 'render.mjs'), 'video', '--piece', piece, '--from', String(cuts[i]), '--until', String(cuts[i + 1])], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] }); let out = ''; c.stdout.on('data', (d) => { out += d; const m = String(d).match(/rendering (\d+)%/g); if (m) process.stdout.write(`\rpiece ${i + 1}/${jobs}: ${m.pop().slice(10)}   `) }); c.on('close', (st) => ok({ st, piece, out })) }))
+      }
+      const res = await Promise.all(kids)
+      for (const r of res) { const meta = r.piece.replace(/\.mp4$/, '.json'); if (r.st !== 0 || !fs.existsSync(meta)) { console.log(`\na piece failed:\n${r.out.slice(-600)}`); code = 1; continue } const j = JSON.parse(fs.readFileSync(meta, 'utf8')); clips.push(...j.clips); events.push(...j.events); fs.rmSync(meta) }
+      if (!code) { const list = path.join(ROOT, 'out', 'pieces.txt'); fs.writeFileSync(list, res.map((r) => `file '${r.piece.replace(/\\/g, '/')}'\n`).join('')); code = spawnSync(FF, ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', pictureFile]).status; fs.rmSync(list) }
+      for (const r of res) fs.rmSync(r.piece, { force: true })
+    } else {
+    const args = ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-frames:v', String(N - N0), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart', pictureFile]
     const ff = spawn(FF, args, { stdio: ['pipe', 'inherit', 'inherit'] })
-    const N = Math.round(until * FPS), clips = [], events = []
-    for (let n = 0; n < N; n++) {
+    for (let n = N0; n < N; n++) {
       const buf = Buffer.from(await frame(n / FPS), 'base64')
       const [issues, ev] = await page.evaluate(() => [window.FK_ISSUES ?? [], window.FK_EVENTS ?? []])
       if (issues.length) { const b = BEATS.filter((x) => x.start <= n / FPS + 1e-6).pop(); clips.push({ t: n / FPS, beat: (b?.index ?? 0) + 1, issues }) }
       events.push(...ev)
       if (!ff.stdin.write(buf)) await once(ff.stdin, 'drain')
-      if (n % FPS === 0) process.stdout.write(`\rrendering ${Math.round((n / N) * 100)}%  (${(n / FPS).toFixed(0)}s of ${DUR.toFixed(0)}s)`)
+      if (n % FPS === 0) process.stdout.write(`\rrendering ${Math.round(((n - N0) / Math.max(1, N - N0)) * 100)}%  (${(n / FPS).toFixed(0)}s of ${DUR.toFixed(0)}s)`)
     }
     ff.stdin.end()
-    const [code] = await once(ff, 'close')
+    ;[code] = await once(ff, 'close')
+    }
+    if (pieceOut) { fs.writeFileSync(pieceOut.replace(/\.mp4$/, '.json'), JSON.stringify({ clips, events })); await browser.close(); server.close(); process.exit(code ? 1 : 0) }
     // collisions block the video: nothing may pass through anything. Group frames with the same problems.
     if (clips.length) {
       fs.rmSync(pictureFile, { force: true })
