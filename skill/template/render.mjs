@@ -133,16 +133,18 @@ if (cmd === 'preview') {
     const partFile = outFile.replace(/\.mp4$/, '') + '.part.mp4', pictureFile = pieceOut ? path.resolve(pieceOut) : outFile.replace(/\.mp4$/, '') + '.picture.mp4'
     const N = Math.round(until * FPS), N0 = Math.round(from * FPS), clips = [], events = []
     let code = 0
-    if (jobs > 1) {   // split the frames into pieces, render them side by side in child processes, then join them
-      const cuts = [...Array(jobs + 1)].map((_, i) => Math.round((N * i) / jobs) / FPS), kids = []
-      for (let i = 0; i < jobs; i++) {
-        const piece = path.join(ROOT, 'out', `piece_${i}.mp4`)
-        kids.push(new Promise((ok) => { const c = spawn(process.execPath, [path.join(ROOT, 'render.mjs'), 'video', '--piece', piece, '--from', String(cuts[i]), '--until', String(cuts[i + 1])], { cwd: ROOT, stdio: ['ignore', 'pipe', 'inherit'] }); let out = ''; c.stdout.on('data', (d) => { out += d; const m = String(d).match(/rendering (\d+)%/g); if (m) process.stdout.write(`\rpiece ${i + 1}/${jobs}: ${m.pop().slice(10)}   `) }); c.on('close', (st) => ok({ st, piece, out })) }))
-      }
-      const res = await Promise.all(kids)
-      for (const r of res) { const meta = r.piece.replace(/\.mp4$/, '.json'); if (r.st !== 0 || !fs.existsSync(meta)) { console.log(`\na piece failed:\n${r.out.slice(-600)}`); code = 1; continue } const j = JSON.parse(fs.readFileSync(meta, 'utf8')); clips.push(...j.clips); events.push(...j.events); fs.rmSync(meta) }
-      if (!code) { const list = path.join(ROOT, 'out', 'pieces.txt'); fs.writeFileSync(list, res.map((r) => `file '${r.piece.replace(/\\/g, '/')}'\n`).join('')); code = spawnSync(FF, ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', pictureFile]).status; fs.rmSync(list) }
-      for (const r of res) fs.rmSync(r.piece, { force: true })
+    if (jobs > 1) {   // small pieces, `jobs` at a time in child processes; a piece that fails (a stuck browser) is rendered again
+      const P = jobs * 3, cuts = [...Array(P + 1)].map((_, i) => Math.round((N * i) / P) / FPS), pieces = cuts.slice(0, -1).map((c, i) => path.join(ROOT, 'out', `piece_${String(i).padStart(2, '0')}.mp4`))
+      const runPiece = (i) => new Promise((ok) => { const c = spawn(process.execPath, [path.join(ROOT, 'render.mjs'), 'video', '--piece', pieces[i], '--from', String(cuts[i]), '--until', String(cuts[i + 1])], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] }); let out = ''; c.stdout.on('data', (d) => { out += d }); c.stderr.on('data', (d) => { out += d })
+        const kill = setTimeout(() => c.kill('SIGKILL'), Math.max(600, (cuts[i + 1] - cuts[i]) * FPS * 20) * 1000); c.on('close', (st) => { clearTimeout(kill); ok({ st, out }) }) })
+      let next = 0, done = 0
+      const worker = async () => { while (next < P) { const i = next++; let r
+        for (let tries = 1; tries <= 3; tries++) { r = await runPiece(i); if (r.st === 0 && fs.existsSync(pieces[i].replace(/\.mp4$/, '.json'))) break; console.log(`\npiece ${i + 1} failed (try ${tries}/3): ${r.out.trim().split('\n').slice(-2).join(' ').slice(0, 200)}`) }
+        if (r.st !== 0) code = 1; done++; process.stdout.write(`\rrendering ${Math.round((done / P) * 100)}%  (${done} of ${P} pieces)   `) } }
+      await Promise.all([...Array(jobs)].map(worker))
+      if (!code) { for (const pc of pieces) { const meta = pc.replace(/\.mp4$/, '.json'), j = JSON.parse(fs.readFileSync(meta, 'utf8')); clips.push(...j.clips); events.push(...j.events); fs.rmSync(meta) }
+        const list = path.join(ROOT, 'out', 'pieces.txt'); fs.writeFileSync(list, pieces.map((pc) => `file '${pc.replace(/\\/g, '/')}'\n`).join('')); code = spawnSync(FF, ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', pictureFile]).status; fs.rmSync(list) }
+      for (const pc of pieces) { fs.rmSync(pc, { force: true }); fs.rmSync(pc.replace(/\.mp4$/, '.json'), { force: true }) }
     } else {
     const args = ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-frames:v', String(N - N0), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'medium', '-movflags', '+faststart', pictureFile]
     const ff = spawn(FF, args, { stdio: ['pipe', 'inherit', 'inherit'] })
