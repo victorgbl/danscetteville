@@ -5,13 +5,13 @@
 //     { "name": "the bedroom", "lines": [7], "build": "room:bedroom" },
 //     { "name": "the rocket", "lines": [8], "build": "hand", "why": "no kit or model has a rocket like the story's" } ]
 //   story.json "repeat": "part 2 of the same series"   (only when the person asked for a follow-up in the same places)
-// The history lives on this computer: ~/roblox-shorts/history.json (FK_HISTORY to move it). render.mjs video writes to
+// The history lives on this computer: ~/pals-shorts/history.json (FK_HISTORY to move it). render.mjs video writes to
 // it after a finished render; `node render.mjs history` lists it, so a new story can pick places the last ones did not use.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-export const HISTORY = process.env.FK_HISTORY ?? path.join(os.homedir(), 'roblox-shorts', 'history.json')
+export const HISTORY = process.env.FK_HISTORY ?? path.join(os.homedir(), 'pals-shorts', 'history.json')
 export const readHistory = () => { try { return JSON.parse(fs.readFileSync(HISTORY, 'utf8')) } catch { return [] } }
 
 const lineSet = (lines) => { const s = new Set(); for (const l of lines ?? []) { const m = String(l).match(/^(\d+)\s*-\s*(\d+)$/); if (m) for (let i = +m[1]; i <= +m[2]; i++) s.add(i); else if (+l) s.add(+l) } return s }

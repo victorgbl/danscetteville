@@ -1,4 +1,4 @@
-// Game logic for story videos, the way a Roblox-style game keeps people out of walls, but deterministic: everything
+// Game logic for story videos, the way a game engine keeps people out of walls, but deterministic: everything
 // here is a pure function of the set and the story time (worked out once, cached), so any frame can be drawn alone.
 //   solids:       the set's solid boxes (walls, props, houses, cars), measured once per scene
 //   clearSpot:    the nearest spot where a person fits (placing someone inside a prop -> moved out, reported)

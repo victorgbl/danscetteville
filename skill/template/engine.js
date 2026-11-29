@@ -38,7 +38,7 @@ function drawCaptions(ctx, b, raw, W, H, story) {
   ctx.lineJoin = 'round'
   // In this town: optional caption case, key words (story.captionKeys + beat.keys) in ALL CAPS and their own colour,
   // no active-word colour (captionActive: false), a thinner edge (captionStroke) and a soft shadow (captionShadow).
-  const norm = (s) => s.toLowerCase().replace(/[^a-z0-9']/g, '')
+  const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '')
   const keys = new Set([...(story.captionKeys ?? []), ...(b.keys ?? [])].map(norm))
   const isKey = chunk.map((w) => keys.has(norm(w.word)))
   const cased = (t) => story.captionCase === 'upper' ? t.toUpperCase() : story.captionCase === 'lower' ? t.toLowerCase() : t

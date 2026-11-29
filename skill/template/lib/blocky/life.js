@@ -11,7 +11,7 @@
 //   - cars drive one lane in one direction at one speed, evenly spaced around a loop, so they never touch; the loop
 //     wraps far behind the camera and deep in the fog.
 import { T, D } from './core.js'
-import { someone } from './classic.js'
+import { someone } from './mii.js'
 import { vehicle, VEHICLES } from './places.js'
 import { model } from './models.js'
 

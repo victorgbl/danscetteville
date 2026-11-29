@@ -1,9 +1,9 @@
 #!/bin/bash
 # Node.js for this user only (no admin, no Homebrew), when the computer has no Node 20+. macOS and Linux.
-# Installs Node 24 LTS from nodejs.org into ~/roblox-shorts/tools/node, checked against nodejs.org's SHASUMS256.txt.
+# Installs Node 24 LTS from nodejs.org into ~/pals-shorts/tools/node, checked against nodejs.org's SHASUMS256.txt.
 # Prints one plain line per step; the last line is  NODE=<path to node>  or  FAILED: <reason>.
 set -u
-T="$HOME/roblox-shorts/tools"
+T="$HOME/pals-shorts/tools"
 fail() { echo "FAILED: $1"; exit 1; }
 if command -v node >/dev/null && node -e 'process.exit(Number(process.versions.node.split(".")[0]) < 20 ? 1 : 0)' 2>/dev/null; then echo "NODE=$(command -v node)"; exit 0; fi
 if "$T/node/bin/node" -e 'process.exit(Number(process.versions.node.split(".")[0]) < 20 ? 1 : 0)' 2>/dev/null; then echo "NODE=$T/node/bin/node"; exit 0; fi

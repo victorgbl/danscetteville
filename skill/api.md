@@ -1,6 +1,6 @@
 # What a scene can call
 
-A scene file is `scenes/<scene>.js` in the video project. Every beat in `story.json` names it (`"style": "town", "scene": "<scene>"`). Import everything from `'../lib/blocky/index.js'`. Units are studs: a character is 5.2 tall, x is left-right, y is up, z is toward the camera, and characters face +z.
+A scene file is `scenes/<scene>.js` in the video project. Every beat in `story.json` names it (`"style": "town", "scene": "<scene>"`). Import everything from `'../lib/blocky/index.js'`. Units are studs: a character is about 5.8 tall (hair included), x is left-right, y is up, z is toward the camera, and characters face +z.
 
 ```js
 export default {
@@ -17,12 +17,12 @@ export default {
 
 ## A scene in a few lines
 ```js
-import { setThree, T, D, cl, Classic, someone, world, indoor, grade, loadMouth, renderShot, loadFonts, mat, box, sign, texturize, direct, captions } from '../lib/blocky/index.js'
+import { setThree, T, D, cl, Pal, someone, world, indoor, grade, loadMouth, renderShot, loadFonts, mat, box, sign, texturize, direct, captions } from '../lib/blocky/index.js'
 export default {
   async create({ THREE, scene }) {
     setThree(THREE); await loadFonts()                            // fonts and the surface textures
     const w = world({ kind: 'suburb', theme: 'autumn', seed: 47 }); scene.add(w.root); scene.fog = w.fog
-    const kid = Classic({ name: 'kid', skin: '#d3ab88', top: { kind: 'hoodie', color: '#e2574c' }, pants: { kind: 'jeans' }, hair: { style: 'messy', color: '#231d1c' } })
+    const kid = Pal({ name: 'kid', skin: '#e8b88e', top: { kind: 'hoodie', color: '#e83a3a' }, pants: { kind: 'jeans' }, hair: { style: 'messy', color: '#2e1f17' } })
     scene.add(kid.root)
     return { kid, all: [kid], mood: w.mood, mouth: await loadMouth() }
   },
@@ -76,32 +76,35 @@ Also from the index: `T` is three.js (use it anywhere, for example `new T.PointL
 
 For props: `box(parent, w, h, d, color, x, y, z)` makes a block; `sign(text, w, h, background, textColour)` makes a flat sign whose text always fits (split lines with `\n`). `mat(color)` is a plain material.
 
-## Characters
-`Classic({ name, skin, top, pants, hair, scale, seed })` returns a character. Add `c.root` to the scene.
-- `skin`: a colour, e.g. `'#d3ab88'`, `'#e6c3a5'`, `'#b98b68'`, `'#8a6248'`.
-- `skin` can be any colour: natural tones, or toy colours like yellow `'#f5cd30'`, white `'#f4f4f4'`, grey `'#b9bcc2'`, green `'#7fbf6a'`, blue `'#6fc7e8'`.
-- `top`: `{ kind, color, inner?, ... }`. Kinds: `tee`, `hoodie`, `jacket` (`print: 'stars' | 'none'`), `plaid`, `suit` (shirt, tie, lapels, buttons; `tie: colour`), `zip` (zip hoodie over an `inner` shirt), `denim` (open jacket over an `inner` shirt; `stripes: true`), `vest` (work vest with reflective bands), `uniform` (collar, tie, badge), `letter` (`text: 'E'` in a box; `ink`, `box` colours), `stripes` (striped tee; `inner` = the stripe colour). Any top takes `crop: true` to show the waist and `sleeve: 0..1`.
-- `pants`: `{ kind: 'jeans' | 'plain' | 'stripe' | 'shorts' | 'skirt', color, shoes?, sole? }`. Give shoes their own colour (white sneakers: `shoes: '#f2f2f2', sole: '#22242c'`).
-- `hair`: `{ style: 'swept' | 'messy' | 'long' | 'bun' | 'none', color }`.
-- `scale`: 1 for a teen or adult, 0.78 for a small child, 1.08–1.1 for a tall adult.
+## Characters (the round "Pal" avatars)
+`Pal({ name, skin, top, pants, hair, face, build, scale, seed })` returns a character (`Classic(...)` is the same function, kept so old scenes still run). Add `c.root` to the scene.
+
+The look: a big soft round head with a drawn face (white eyes with a coloured iris and a highlight, brows, a small nose, coloured lips), smooth helmet-like hair, a small rounded body in one strong favourite colour, thin arms with ball hands, short legs with round shoes. Feet at y 0, the face centred 4.6 up, the mouth at about 4.2, the top of the hair at about 5.8 (× scale).
+
+- `skin`: a colour. Natural tones read best: `'#fbe0c8'`, `'#f2c9a0'`, `'#e8b88e'`, `'#d9a77c'`, `'#c08a5e'`, `'#a06e48'`, `'#7f5236'`, `'#5e3c28'`.
+- `top`: `{ kind, color, inner?, ... }`. **One strong colour per character** (red, orange, yellow, lime, green, teal, sky, blue, navy, purple, pink, brown, white, black). Kinds: `tee`, `hoodie`, `jacket`, `zip`, `plaid`, `suit` (`tie: colour`), `denim` (`stripes: true` for a striped shirt under it), `vest`, `uniform` (collar, badge), `letter` (`text: 'E'`; `ink`, `box`), `stripes` (`inner` = the stripe colour). Any top takes `crop: true` and `sleeve: 0..1`.
+- `pants`: `{ kind: 'plain' | 'jeans' | 'shorts' | 'skirt' | 'stripe', color, shoes? }`.
+- `hair`: `{ style, color, tie? }`. Styles (`HAIR_STYLES`): `short`, `swept` (side parting with a quiff), `messy`, `spiky`, `buzz`, `bob`, `long`, `bun`, `ponytail`, `pigtails` (`tie` = the hair-tie colour), `afro`, `curly`, `mohawk`, `balding`, `none`.
+- `face` (optional, everything has a seeded default): `{ iris: '#2a3f6a', brow, lips, eyeSize: 0.9..1.15, eyeGap: 0.9..1.1, mouthWide: 0.85..1.2, nose: 'curve' | 'button' | 'dot', freckles: true, mole: [x, y], lashes: true, glasses: true | colour, shades: true, moustache: true, beard: true }`.
+- `build`: `'slim' | 'normal' | 'round'`. `scale`: 1 for a teen or adult, 0.8 for a small child, 1.08 for a tall adult.
 
 On a character `c`:
 - `c.root.position.set(x, y, z)`, `c.root.rotation.y`, `c.root.visible`.
-- `c.setFace(name)`. Names (`CLASSIC_FACES`): shock (dot eyes, big red O mouth), sweat (worried with a sweat drop), tear (one tear running down), shine (big glossy eyes with highlights, the cute look), mad (angry brows, toothy grin), neutral, smile, smirk, grin (wide open), happy, cute (big shiny eyes), wink, love (heart eyes), cool (half-closed eyes), frown, sad, worried, angry, teeth (gritted), determined, oh, talk, scream, shout, scared, dizzy, freezing, cry, glasses, sleep, epic (eyes rolled up, huge laugh), laugh (eyes shut, open laugh), squint (> <), bored (half-closed), cat (:3), tongue, stare (wide round eyes), star (star eyes), spiral (hypnotised), fang (sly, one fang), lash (lashes and blush), buck (buck teeth), shy, sharp (glaring, pointed teeth), fangs (eyes shut, open mouth with two fangs), xd (eyes squeezed shut, laughing), blank.
+- `c.setFace(name)`. Names (`PAL_FACES`): neutral, smile, smirk, grin, happy (^ ^ eyes, open smile, blush), laugh, xd (> < eyes, laughing), cute (sparkly eyes), shine, wink, love (heart eyes), star (star eyes), cool (sunglasses), glasses, lash, shy (eyes down, blush), cat (:3), tongue, fang, fangs, buck, oh (round o mouth), shock, talk, frown, sad, tear (one tear), cry (tears streaming), worried, scared (tiny irises, sweat), sweat, angry, mad (angry with gritted teeth), sharp (pointed teeth), shout, scream, teeth, determined, squint, bored (half-closed), stare, sleep, blink, dizzy (x eyes), spiral, freezing, epic, blank. The eyes blink on their own every few seconds (`c.idle`).
 - `c.wear(kind, ...colours)` puts something on; a character can wear several. Colours are optional.
-  - Hats: hardhat, cap, tophat, fedora, cowboy, beanie, slouchy, bucket, crown, halo, hood (covers the top half of the head; pair it with the `sharp` face).
-  - Head: ears (cat), bunny, horns, antlers, mask (an animal head: `c.wear('mask', '#e8792c', '#f4f4f4')` is a fox, grey + white a wolf, black + white a panda), headphones, headband, bow, clips, flower.
-  - Face: glasses (round), nerd (black frames), shades, goggles, moustache, beard.
-  - Body: necklace, scarf, bowtie, bag (crossbody), backpack, cape, wings, badge, pet (a small animal on the shoulder), bracelet.
+  - Hats: cap, beanie, party (a party cone), hardhat, tophat, fedora, cowboy, slouchy, bucket, crown, halo, hood. Big hair (afro, curly, spiky...) is tucked under a hat automatically.
+  - Head: ears (cat), bunny, horns, antlers, mask (an animal head: `c.wear('mask', '#e8792c', '#f4f4f4')` is a fox), headphones, headband, bow, clips, flower.
+  - Drawn on the face (like these avatars do it): glasses (`nerd` too), shades, moustache, beard, freckles, mole, lashes. Modelled: goggles.
+  - Body: necklace, scarf, bowtie, bag, backpack, cape, wings, badge, pet (a small animal on the shoulder), bracelet.
   - In the right hand: hammer, sword, wand, phone, book, balloon, lollipop. Raise the arm to show it: `c.pose({ armR: [70, 6] })`.
-- **People nobody designed:** `someone(seed)` builds a whole random person (skin, outfit, colours, hair or hat, shoes, accessories, height) from one number. The same seed is always the same person. Use it for every extra and crowd member (`someone(seed, { scale: 0.8 })` to force an option). Design the main characters by hand; never reuse a seed from another video.
-- `c.pose({ armL, armR, legL, legR, head, torso })`, in degrees. An arm or leg is `[swing, out]`: swing forward is positive (90 = straight ahead, 170 = up), out lifts it sideways and must be 0 or more (a negative value pushes the arm into the chest). `head` and `torso` are `[nod, turn, tilt]`.
-- `c.walk(phase)` swings arms and legs (use `t * 9`); `c.idle(t)` breathes and looks around.
-- `c.speak(mouthAt(state.mouth, globalT))` while that character is speaking, `c.speak(null)` otherwise.
+- **People nobody designed:** `someone(seed)` builds a whole random person (skin, favourite colour, outfit, hair, face, build, extras, height) from one number. The same seed is always the same person. Use it for every extra and crowd member (`someone(seed, { scale: 0.8 })` to force an option). Design the main characters by hand; never reuse a seed from another video.
+- `c.pose({ armL, armR, legL, legR, head, torso })`, in degrees. An arm or leg is `[swing, out]`: swing forward is positive (90 = straight ahead, 170 = up), out lifts it sideways (the arms already hang a little away from the body). `head` and `torso` are `[nod, turn, tilt]`.
+- `c.walk(phase)` swings arms and legs with a little bounce (use `t * 9`); `c.idle(t)` sways, looks around and blinks.
+- `c.speak(mouthAt(state.mouth, globalT))` while that character is speaking, `c.speak(null)` otherwise. Most faces lip-sync; faces that already hold the mouth wide open (laugh, scream, shout, cry) keep their shape.
 - `c.airborne = true` when they hop, float or fall; the frame check then doesn't ask for feet on the floor.
-- Extra blocks (a hat, a badge) can be added to `c.parts.head` or `c.parts.torso` as child meshes. The head is 1.24 wide and 1.2 tall, its centre is the head's origin, and its face looks along -z in its own space, so turn a hat by 180 degrees (`hat.rotation.y = Math.PI`). The torso is 2 × 2 × 1 with its origin at its centre.
-- Parts you can attach to or hide: `head`, `torso`, `armL`, `armR`, `legL`, `legR`. On the torso, the front faces +z: a thing held in front goes at a positive z.
-- Handy poses: hands over mouth `armL: [150, 8], armR: [150, 8], head: [-14, 0, 0]`; arms up `[170, 14]`; pointing `armR: [95, 0]`; shrug `armL: [30, 40], armR: [30, 40]`. A pose overrides only the parts it names; the rest keep breathing.
+- `c.head` is the head group (centre of the head, face toward +z): add your own props there (a sign over the head, a hat you built). `c.parts.head` is the head mesh itself (turned 180 degrees like the old avatar, so props built for it with `rotation.y = Math.PI` still face front). The head is 1.8 wide and 2.0 tall. The torso is about 1.4 × 2.3 × 1.1 with its origin at its centre.
+- Parts you can attach to or hide: `head`, `torso`, `armL`, `armR`, `handL`, `handR`, `legL`, `legR`. On the torso, the front faces +z: a thing held in front goes at a positive z.
+- Handy poses: hands over mouth `armL: [150, 8], armR: [150, 8], head: [-14, 0, 0]`; arms up `[170, 14]`; pointing `armR: [95, 0]`; shrug `armL: [30, 40], armR: [30, 40]`; a wave `armR: [160, 30 + Math.sin(t * 10) * 15]`. A pose overrides only the parts it names; the rest keep breathing.
 
 ## Lip-sync
 `const mouth = await loadMouth()` in `create` (reads `voice/mouth.json`, written by `node mouth.mjs` after the voice), then `mouthAt(mouth, globalT)` gives `{ open, wide, round }`.
@@ -195,7 +198,7 @@ scene.add(yard.root); scene.fog = yard.fog; yard.mood('day', [0, 0, -6])
 ## The place plan
 story.json `"places"` says where every line happens and how it is built. The render checks it against what the scene
 really built (`kitPlace`, `world`, `indoor` all report themselves) and against the person's recent videos
-(`node render.mjs history`; the list is kept on this computer in `~/roblox-shorts/history.json`).
+(`node render.mjs history`; the list is kept on this computer in `~/pals-shorts/history.json`).
 ```json
 "places": [
   { "name": "the ward", "lines": [1, "2-4"], "build": "kit:hospital-kit-2ebfcb", "models": ["hospital-bed-31132d"] },

@@ -1,12 +1,20 @@
-# Script rules (blocky stories)
+# Script rules ("Dans cette ville" stories)
 
 Never name a game, a game platform or any brand in a title, a line, a sign or on-screen text.
+
+## Language: French by default
+These videos are made for the French "Dans cette ville" trend. **Write in French unless the person writes to you in another language or asks for English.** Everything below was measured on English shorts; in French use:
+- **The rule:** `Dans cette ville, à chaque fois que tu [dis ou fais un truc de tous les jours], [une chose bizarre qu'on voit].` Spoken French, "tu" and "on", like a kid telling a friend ("Dans cette ville, à chaque fois que tu rigoles, un ballon te sort de la bouche.").
+- **The pace:** French takes more syllables per word, so count **words = seconds × 3.6** (about 215 words a minute): 30 s ≈ 110 words, 40 s ≈ 145 words, 60 s ≈ 215 words. Keep sentences short (5–10 words).
+- **The title:** the rule squeezed to 6–9 words with the visible thing in CAPS: `Dans cette ville, les secrets deviennent des SOURIS`.
+- **Numbers as digits** and **key words** in `story.json` `keys` in French, accents included (`"pâtes"`, `"élève"`): the captions and word timing handle accents.
+- Speech in quotes uses French quotes or plain ones, as the person prefers; never mix both in one video.
 
 ## 0. Whose story is it?
 - **The person brought a script:** it is theirs. Voice it word for word. Only split it into lines (one sentence or phrase each). You may list up to 3 suggestions ("line 4 has nothing to film", "the ending comes before the twist"), and change nothing unless they say yes. It does not have to be a town-rule story, start with "In this town" or follow any shape below.
 - **They brought an idea or a rule:** keep their idea and their wording of it. Ask one question: "Shall I write it in one of the proven shapes, or do you have your own shape in mind?" Then write it.
 - **They brought nothing:** offer ideas across the shapes below (not 10 of the same shape) and let them pick.
-- **Any story works in this look:** a school drama, a scary story, a funny skit, a "what if" world, a true story told with block people. The town rule is the default because it is proven, not because it is required.
+- **Any story works in this look:** a school drama, a scary story, a funny skit, a "what if" world, a true story told with round little people. The town rule is the default because it is proven, not because it is required.
 
 ## The five proven shapes
 Measured on five viral shorts (30 to 118 seconds, up to 17 million views). All five open the same way: **the first sentence says the strange thing in under 3 seconds, and shot 1 already shows it happening.** Then the first 10–17 seconds show it on different people, one shot per example, before the main character arrives (15–25 % in).

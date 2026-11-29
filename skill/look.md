@@ -10,7 +10,7 @@ Measured on two viral shorts (a 4.4-million-view one with 75 shots in 100 second
 
 ## Shots
 - **Vary the camera on every cut:** distance (wide, medium, close), height (low angle, eye level, top-down) and side. Never two wides in a row.
-- **Close-ups:** the head fills about half the frame width, with room above the hair. A close-up that cuts off the chin or the hair is too tight. A face's centre is 4.45 studs up (times the character's scale). Put the camera about 7.2 studs away (times the scale) with a 38–40 lens, and aim it a little below the face, so the face sits in the upper half and clear of the captions.
+- **Close-ups:** the head fills about half the frame width, with room above the hair. A close-up that cuts off the chin or the hair is too tight. A face's centre is 4.6 studs up and the hair reaches about 5.8 (times the character's scale). Put the camera about 7.8 studs away (times the scale) with a 38–40 lens, and aim it a little below the face, so the face sits in the upper half and clear of the captions. `d.shot('face', c)` does exactly this.
 - **The thing the line names is in the picture** when the word is said: the balloon, the hat, the tower, the number.
 - **Low angles** for big or scary things (looking up a tower), **top-down** for small or lost things.
 - **A slow push-in** (move the camera 0.3–0.8 studs over the shot) on about half the shots, so nothing is frozen.
@@ -30,15 +30,18 @@ A character who doesn't move looks broken. Every visible character does at least
 - **One character may stay still on purpose** when stillness is their joke (the serious kid). Everyone around them moves more.
 - **The street has people in it:** extras walking the pavements and cars driving past, from `life()` (api.md, "A living world"), never hand-placed.
 
-## Characters
-- **Give every main character an outfit with detail and one thing to wear:** a suit and a fedora, a zip hoodie and a hard hat, a denim jacket and a bow. Plain tee and jeans is for extras.
-- **Skin can be a toy colour** (yellow, white, grey, green, blue) as well as a natural tone; mix them in one cast.
+## Characters (the round party-game look)
+- **One favourite colour per main character,** worn on the top, and never the same colour twice in one cast: the viewer tells people apart by it from the first frame. Pick from bright, clean colours (red, orange, yellow, lime, green, teal, sky blue, blue, purple, pink).
+- **A different silhouette for each main character:** vary the hair style (bob, spiky, ponytail, afro, bun...), the build (`slim`, `normal`, `round`) and the height (`scale` 0.8 for a child, 1.08 for a tall adult). Add one thing to wear or draw on the face (glasses, a cap, freckles, a moustache) to the ones that matter.
+- **Natural skin tones,** a mix across the cast. Faces are drawn, so expressions do the acting: change them on the key word.
+- **Keep it soft and friendly:** bright daylight, clean colours, people smiling by default. The joke or the strangeness comes from the rule, not from the look.
 - **Extras come from `life()`** (which uses `someone(seed)`): 4–8 walkers and 2–4 cars per outdoor world, `stage` around the story's spots.
 
 ## Faces
 - A new face on almost every sub-shot, changed on the word that causes it.
 - Build up: `neutral` → `oh` → `scared` → `scream`. Don't open on the biggest face.
 - The yelling and crying faces keep their own mouths; all others lip-sync when that character is the one speaking.
+- The eyes blink by themselves every few seconds; on a punchline word, set a face so the joke lands with open eyes.
 
 ## Places and light
 - **The world is never the same twice:** pick a kind of place (suburb, meadow, town square, shop street), a theme and a new seed for every video, and never the kind the last video used. The viral shorts each live somewhere different: a suburb, a grass field with a hill, a grey winter town.
@@ -86,7 +89,7 @@ After the render, read `out/sfx-plan.json` (every sound with its time and reason
 ## Things these stories need (build them, don't avoid them)
 - **A label over a head** (a button, a number, a name): a `sign()` parented above the head, turned to the camera.
 - **A world with one colour rule** (everything grey until painted): recolour the town's materials once in `create`, and change single meshes when the story paints them.
-- **Animals and creatures** (a dog, a mouse, a robot, a giant): build from blocks with a face, legs that swing, and a size the story needs. A monster is shown as a shape, a shadow or an eye, never hurting anyone.
+- **Animals and creatures** (a dog, a mouse, a robot, a giant): build from rounded shapes (spheres, capsules) with a face, legs that swing, and a size the story needs. A monster is shown as a shape, a shadow or an eye, never hurting anyone.
 - **Tall or strange ways to move** (stilts, ziplines, rope bridges, riding a creature): mark the rider `airborne` and move the prop with them.
-- **Effects from blocks:** a puff of smoke (white balls that grow and fade), paint splats (flat coloured discs), a person dissolving (small cubes flying up while they shrink), a white-out (fog near 0 with a white colour).
+- **Effects from simple shapes:** a puff of smoke (white balls that grow and fade), paint splats (flat coloured discs), a person dissolving (small cubes flying up while they shrink), a white-out (fog near 0 with a white colour).
 - **Inside places with their own mood:** a warm living room, a red diner, a dark purple library. Change the light and fog per shot.

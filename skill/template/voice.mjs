@@ -34,7 +34,7 @@ const DEFAULT_VOICE = { saydi: 'fish-roblox', fish: 'e0fbbf9e5123434fb77c7a7eeaa
 
 function die(msg) { console.error(msg); process.exit(1) }
 function loadEnv() {
-  for (const f of [path.join(PROJECT, '.env'), path.join(ENGINE, '.env'), path.join(os.homedir(), '.env'), path.join(os.homedir(), '.config', 'roblox-shorts', '.env')]) {
+  for (const f of [path.join(PROJECT, '.env'), path.join(ENGINE, '.env'), path.join(os.homedir(), '.env'), path.join(os.homedir(), '.config', 'pals-shorts', '.env')]) {
     if (!fs.existsSync(f)) continue
     for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
       const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/)
@@ -50,7 +50,7 @@ function needKey(p) {
 }
 async function http(method, url, headers, body, raw = false) {
   let r
-  try { r = await fetch(url, { method, headers: { 'User-Agent': 'roblox-shorts/1.0', ...headers }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(180000) }) }
+  try { r = await fetch(url, { method, headers: { 'User-Agent': 'pals-shorts/1.0', ...headers }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(180000) }) }
   catch (e) { die(`NETWORK: could not reach ${new URL(url).host}: ${e.message}`) }
   if (!r.ok) {
     const detail = (await r.text()).slice(0, 400)
@@ -69,7 +69,7 @@ async function saydiTts(text, voice) {
     try {
       r = await fetch('https://voice.saydi.ai/api/tts/demo', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-OmniVoice-Client': 'web', 'User-Agent': 'roblox-shorts/1.0', Accept: 'audio/mpeg,*/*' },
+        headers: { 'Content-Type': 'application/json', 'X-OmniVoice-Client': 'web', 'User-Agent': 'pals-shorts/1.0', Accept: 'audio/mpeg,*/*' },
         body: JSON.stringify({ text, sample: voice || DEFAULT_VOICE.saydi, output_format: 'mp3' }),
         signal: AbortSignal.timeout(180000),
       })

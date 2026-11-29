@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const DIR = path.join(ROOT, 'assets')
-const UA = { 'User-Agent': 'roblox-shorts-skill/3.0' }
+const UA = { 'User-Agent': 'pals-shorts-skill/1.0' }
 const [cmd, ...args] = process.argv.slice(2)
 
 function glbInfo(file) {

@@ -8,7 +8,7 @@ export { LENS, faceCam, shake, roll, renderShot } from './camera.js'
 export { collisions, report, banner } from './check.js'
 export { lights, mood, MOOD_NAMES, moodExposure, street, room } from './sets.js'
 
-export { Classic, someone, CLASSIC_FACES, WEARABLES, WEAR } from './classic.js'
+export { Pal, Classic, someone, PAL_FACES, CLASSIC_FACES, HAIR_STYLES, WEARABLES, WEAR } from './mii.js'
 export { loadMouth, mouthAt } from './lipsync.js'
 export { sky, tree, house, town, snowfall, city, CITY_THEMES } from './world.js'
 export { loadFonts, mat, box, sign, direct, captions } from './direct.js'

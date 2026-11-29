@@ -50,7 +50,7 @@ export function beatTimes(story, timing) {
     cur = start + dur; return { ...b, index: i, start, dur, words: L?.words ?? [], speechAt: L?.speechStart ?? b.speechAt ?? (L ? L.words?.[0]?.start ?? start : start) } })
   return { beats, DUR: cur }
 }
-const wordAt = (b, w) => { const k = String(w).toLowerCase().replace(/[^a-z0-9']/g, ''); const hit = b.words.find((x) => x.word.toLowerCase().replace(/[^a-z0-9']/g, '').startsWith(k)); return hit ? hit.start : null }
+const wordAt = (b, w) => { const k = String(w).toLowerCase().replace(/[^\p{L}\p{N}']/gu, ''); const hit = b.words.find((x) => x.word.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '').startsWith(k)); return hit ? hit.start : null }
 const when = (b, at) => (typeof at === 'number' ? b.start + at : wordAt(b, at) ?? b.speechAt)
 
 // A two-bar theme: [eighth slot 0..15, length in eighths, scale step relative to the chord root]. Made once per video,

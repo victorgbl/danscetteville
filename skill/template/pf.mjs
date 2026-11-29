@@ -13,7 +13,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), DIR = path.join(ROOT, 'models'), API = 'https://polyfork.dev/api'
-const UA = { 'user-agent': 'roblox-shorts-skill/3.0 (video toolkit; fetches only what a story needs)' }
+const UA = { 'user-agent': 'pals-shorts-skill/1.0 (video toolkit; fetches only what a story needs)' }
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
 async function get(url, as = 'json') {
   for (let i = 0; i < 5; i++) {

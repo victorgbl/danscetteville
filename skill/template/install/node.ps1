@@ -1,5 +1,5 @@
 # Node.js for this user only (no admin), when the PC has no Node 20+. Windows.
-# Installs Node 24 LTS from nodejs.org into %USERPROFILE%\roblox-shorts\tools\node, checked against its SHASUMS256.txt.
+# Installs Node 24 LTS from nodejs.org into %USERPROFILE%\pals-shorts\tools\node, checked against its SHASUMS256.txt.
 # Run: powershell -NoProfile -ExecutionPolicy Bypass -File install\node.ps1
 # The last line is  NODE=<path to node.exe>  or  FAILED: <reason>.
 $ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"
@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"
 function Fail($m) { Write-Output "FAILED: $m"; exit 1 }
 $sys = Get-Command node -ErrorAction SilentlyContinue
 if ($sys) { & $sys.Source -e "process.exit(Number(process.versions.node.split('.')[0]) < 20 ? 1 : 0)"; if ($LASTEXITCODE -eq 0) { Write-Output ("NODE=" + $sys.Source); exit 0 } }
-$T = Join-Path $env:USERPROFILE "roblox-shorts\tools"
+$T = Join-Path $env:USERPROFILE "pals-shorts\tools"
 $node = Join-Path $T "node\node.exe"
 if (Test-Path $node) { & $node -e "process.exit(Number(process.versions.node.split('.')[0]) < 20 ? 1 : 0)"; if ($LASTEXITCODE -eq 0) { Write-Output "NODE=$node"; exit 0 } }
 New-Item -ItemType Directory -Force -Path $T | Out-Null

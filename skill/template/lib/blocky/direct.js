@@ -85,7 +85,7 @@ export function direct(env, cast) {
   for (const c of cast) { c.root.userData.castRoot = true; c.touching = false; c.standOn = 0; c.talking = false; c.root.scale.y = c.root.scale.x; c.root.visible = false; c.root.rotation.set(0, 0, 0); c.airborne = false; c.walking = false; c.standing = true; c.speak(null); c.pose({ legL: [0], legR: [0], torso: [0, 0, 0] }); c.idle(t) }
   resetBursts(env.scene); state.alive = []; state.shakes = []; state.allowEmpty = false; state.framing = []
   state.insert = null; state.big = null; state.dof = null; state.look = [0, 0, 0]; state.tone = 'none'
-  const bare = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const bare = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
   const speaking = words.some((w) => raw >= w.start && raw < w.end)
   const d = {
     /** Seconds since the current sub-shot started (set by cut). */
@@ -200,8 +200,8 @@ export function direct(env, cast) {
      * low: camera height offset in studs (negative = low angle).
      */
     closeUp(c, { side = 0, tight = 1, low = 0, lens = 39 } = {}) {
-      const s = c.root.scale.x, p = c.root.position, a = c.root.rotation.y + D(side), dist = 7.2 * s * tight, fy = p.y + 4.45 * s
-      d.cam([p.x + Math.sin(a) * dist, fy + 0.2 * s + low, p.z + Math.cos(a) * dist], [p.x, fy - 0.75 * s * tight, p.z], lens, dist)
+      const s = c.root.scale.x, p = c.root.position, a = c.root.rotation.y + D(side), dist = 7.8 * s * tight, fy = p.y + 4.6 * s   // the round head: face centre 4.6 up, top of the hair about 5.8
+      d.cam([p.x + Math.sin(a) * dist, fy + 0.15 * s + low, p.z + Math.cos(a) * dist], [p.x, fy - 0.5 * s * tight, p.z], lens, dist)
     },
     /** When a word of this line is spoken (seconds into the line). at('the', 2) = the second "the". Unknown word: never. */
     at(word, nth = 1) { const hits = words.filter((x) => bare(x.word) === bare(word)); return hits[nth - 1] ? hits[nth - 1].start : 1e9 },
@@ -238,7 +238,7 @@ export function direct(env, cast) {
      * side: degrees around them (0 = from the front, the way they face). dof is set for a soft background.
      */
     shot(kind, c, { side = 0, at: other, with: pal, lens } = {}) {
-      const s = c.root.scale.x, p = c.root.position, a = c.root.rotation.y + D(side), head = p.y + 4.45 * s
+      const s = c.root.scale.x, p = c.root.position, a = c.root.rotation.y + D(side), head = p.y + 4.6 * s
       const around = (dist, h, lookY, fov) => d.cam([p.x + Math.sin(a) * dist, h, p.z + Math.cos(a) * dist], [p.x, lookY, p.z], lens ?? fov, dist)
       if (kind === 'face') return d.closeUp(c, { side, tight: 0.95 })
       if (kind === 'medium') return around(11 * s, head - 0.2 * s, head - 1.1 * s, 42)
@@ -269,10 +269,10 @@ export function direct(env, cast) {
         else if (m.landed && m.after < 0.6) { const k = 1 - m.after / 0.6; J.sh.L.rotation.z += 0.9 * k; J.sh.R.rotation.z -= 0.9 * k; J.hip.L.rotation.x -= 0.35 * k; J.hip.R.rotation.x -= 0.35 * k }   // arms out, knees soft on landing
       }
       { camera.updateMatrixWorld(true); const vis = cast.filter((c) => c.root.visible), v = new T.Vector3()   // framing: the speaker's face in shot; someone or something in every shot
-        for (const c of vis) if (c.talking && !state.insert && !state.allowEmpty) { const h = c.parts.head.getWorldPosition(v).project(camera), top = c.parts.head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 0.75 * c.root.scale.x, 0)).project(camera)
+        for (const c of vis) if (c.talking && !state.insert && !state.allowEmpty) { const h = c.parts.head.getWorldPosition(v).project(camera), top = c.parts.head.getWorldPosition(new T.Vector3()).add(new T.Vector3(0, 1.1 * c.root.scale.x, 0)).project(camera)
           if (h.z > 1 || Math.abs(h.x) > 0.95 || h.y < -0.8 || h.y > 0.95) state.framing.push(`FRAME: ${c.name} is talking but their face is out of the shot: use d.shot('face' | 'medium', ${c.name})`)
           else if (top.y > 1.05 && h.y > 0.6) state.framing.push(`FRAME: ${c.name}'s head is cut off at the top: use d.shot('medium', ${c.name})`) }
-        if (!state.insert && !state.allowEmpty && !vis.some((c) => { const q = c.parts.torso.getWorldPosition(new T.Vector3()).project(camera); return q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1 }))
+        if (!state.insert && !state.allowEmpty && !vis.some((c) => ['torso', 'head'].some((k) => { const q = c.parts[k].getWorldPosition(new T.Vector3()).project(camera); return q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1 })))   // a body or a face in frame
           state.framing.push(`FRAME: nobody is in this shot: aim at someone (d.shot), or call d.allowEmpty() if the shot is of a thing`) }
       { const on = cast.filter((c) => c.root.visible && !c.airborne && !c.touching && !c.riding && !c.standOn)   // crowd push-apart: bodies that overlap step aside
         for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) { const A = on[i].root.position, B = on[j].root.position, need = 2.3 * (on[i].root.scale.x + on[j].root.scale.x) / 2, dx = B.x - A.x, dz = B.z - A.z, dd = Math.hypot(dx, dz)
@@ -311,7 +311,7 @@ export function captions(env) {
   const edge = (text, x, y, size, fill, lw) => { ctx.font = `700 ${size}px Montserrat`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = size * 0.16; ctx.shadowOffsetY = size * 0.04; ctx.strokeStyle = '#0a0706'; ctx.lineWidth = lw; ctx.strokeText(text, x, y); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; ctx.fillStyle = fill; ctx.fillText(text, x, y) }
   ctx.save()
   if (words.length) {
-    const keys = new Set((story.keys ?? []).map((w) => w.toLowerCase())), bare = (w) => w.toLowerCase().replace(/[^a-z0-9']/g, '')
+    const keys = new Set((story.keys ?? []).map((w) => w.toLowerCase())), bare = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '')
     // story.caption (optional): { words: 1-3 per caption, keyColors: ['#ffd21f', ...] (rotates per line), keyCase: 'upper' | 'lower', y: 0.66 }
     const cs = story.caption ?? {}, per = cs.words ?? 2, cols = cs.keyColors ?? ['#ffd21f'], up = cs.keyCase === 'upper', cy = cs.y ?? 0.66
     const chunks = []; let cur = []
