@@ -418,8 +418,37 @@ async function importAudio() {
   console.log(`Done: voice/voice.mp3 (${t.toFixed(1)}s), voice/timing.json (${lines.length} lines) and voice/mouth.json from ${path.basename(file)}.`)
 }
 
+/** One audio file per line (voice/lines/line_000.wav ...: kokoro_lines.py, or any recording cut per line): exact line timing. */
+async function importLines() {
+  const dir = path.resolve(args[0] && !args[0].startsWith('--') ? args[0] : path.join(PROJECT, 'voice', 'lines'))
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(wav|mp3|m4a|ogg|flac)$/i.test(f)).sort().map((f) => path.join(dir, f)) : []
+  const story = readStory(), vdir = path.join(PROJECT, 'voice'), cache = path.join(vdir, 'cache')
+  if (files.length !== story.beats.length) die(`NO_FILES: ${files.length} audio file(s) in ${path.relative(PROJECT, dir) || dir}, but story.json has ${story.beats.length} lines. One file per line, in order.`)
+  fs.mkdirSync(cache, { recursive: true })
+  const pause = Number(opt('--pause', 0.12)), speed = Number(opt('--speed', 1)), r3 = (v) => Math.round(v * 1000) / 1000
+  const lines = [], parts = []; let t = 0
+  for (const [i, beat] of story.beats.entries()) {
+    const wav = path.join(cache, `line_${i}.wav`); fs.rmSync(wav, { force: true })
+    await toWav(files[i], wav, speed, null)
+    const dur = wavSeconds(wav), text = clean(beat.line)
+    const words = spreadWords(text, dur).map(([w, s, e]) => ({ word: w, start: r3(t + s), end: r3(t + e) }))
+    lines.push({ index: i, text, start: r3(t), end: r3(t + dur), words })
+    parts.push(wav); t += dur
+    const gap = beat.pause ?? pause   // a beat may hold a longer silence after it ("pause": 0.6) before a reveal
+    if (i < story.beats.length - 1 && gap > 0) { parts.push(await silence(cache, gap)); t += gap }
+  }
+  parts.push(await silence(cache, 0.6)); t += 0.6
+  const list = path.join(vdir, 'concat.txt'), out = path.join(vdir, 'voice.mp3')
+  fs.writeFileSync(list, parts.map((f) => `file '${f.replace(/\\/g, '/').replace(/'/g, "'\\''")}'\n`).join(''))
+  fs.rmSync(out, { force: true }); await ffmpeg('-f', 'concat', '-safe', '0', '-i', list, '-c:a', 'libmp3lame', '-q:a', '2', out)
+  fs.rmSync(list, { force: true })
+  fs.writeFileSync(path.join(vdir, 'timing.json'), JSON.stringify({ provider: 'lines', voice: 'imported', duration: r3(t), lines }, null, 1))
+  await mouthData(vdir, story.fps ?? 30)
+  console.log(`Done: voice/voice.mp3 (${t.toFixed(1)}s), voice/timing.json (${lines.length} lines) and voice/mouth.json from ${files.length} line files.`)
+}
+
 loadEnv()
 const cmd = process.argv[2]
-const run = { check, voices, sample, make, chunks, import: importVoice, 'import-audio': importAudio, 'import-google': importAudio }[cmd]
-if (!run) die('Usage (in the workspace): node voice.mjs check | voices | sample --text "..." | make [--provider saydi|fish|elevenlabs] [--voice id] [--pause 0.15] [--speed 1.0] | chunks | import [folder] | import-audio <file.wav|mp3>')
+const run = { check, voices, sample, make, chunks, import: importVoice, 'import-audio': importAudio, 'import-google': importAudio, 'import-lines': importLines }[cmd]
+if (!run) die('Usage (in the workspace): node voice.mjs check | voices | sample --text "..." | make [--provider saydi|fish|elevenlabs] [--voice id] [--pause 0.15] [--speed 1.0] | chunks | import [folder] | import-audio <file.wav|mp3> | import-lines [folder]')
 await run()
