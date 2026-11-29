@@ -98,7 +98,7 @@ On a character `c`:
   - Body: necklace, scarf, bowtie, bag, backpack, cape, wings, badge, pet (a small animal on the shoulder), bracelet.
   - In the right hand: hammer, sword, wand, phone, book, balloon, lollipop. Raise the arm to show it: `c.pose({ armR: [70, 6] })`.
 - **People nobody designed:** `someone(seed)` builds a whole random person (skin, favourite colour, outfit, hair, face, build, extras, height) from one number. The same seed is always the same person. Use it for every extra and crowd member (`someone(seed, { scale: 0.8 })` to force an option). Design the main characters by hand; never reuse a seed from another video.
-- `c.pose({ armL, armR, legL, legR, head, torso })`, in degrees. An arm or leg is `[swing, out]`: swing forward is positive (90 = straight ahead, 170 = up), out lifts it sideways (the arms already hang a little away from the body). `head` and `torso` are `[nod, turn, tilt]`.
+- `c.pose({ armL, armR, legL, legR, head, torso })`, in degrees. An arm or leg is `[swing, out]`: swing forward is positive (90 = straight ahead, 170 = up), out lifts it sideways and must be 0 or more (the arms already hang a little away from the body; a negative value pushes the arm into the chest). `head` and `torso` are `[nod, turn, tilt]`.
 - `c.walk(phase)` swings arms and legs with a little bounce (use `t * 9`); `c.idle(t)` sways, looks around and blinks.
 - `c.speak(mouthAt(state.mouth, globalT))` while that character is speaking, `c.speak(null)` otherwise. Most faces lip-sync; faces that already hold the mouth wide open (laugh, scream, shout, cry) keep their shape.
 - `c.airborne = true` when they hop, float or fall; the frame check then doesn't ask for feet on the floor.
