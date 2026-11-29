@@ -79,7 +79,7 @@ For props: `box(parent, w, h, d, color, x, y, z)` makes a block; `sign(text, w, 
 ## Characters (the round "Pal" avatars)
 `Pal({ name, skin, top, pants, hair, face, build, scale, seed })` returns a character (`Classic(...)` is the same function, kept so old scenes still run). Add `c.root` to the scene.
 
-The look: a big soft round head with a drawn face (white eyes with a coloured iris and a highlight, brows, a small nose, coloured lips), smooth helmet-like hair, a small rounded body in one strong favourite colour, thin arms with ball hands, short legs with round shoes. Feet at y 0, the face centred 4.6 up, the mouth at about 4.2, the top of the hair at about 5.8 (× scale).
+The look: a big soft head with full cheeks and a drawn face (white eyes with a coloured iris and a highlight, brows, coloured lips) plus a small nose in relief, voluminous smooth hair, a short rounded body in one strong favourite colour, short arms with ball hands, long thin legs with round shoes. Feet at y 0, hips at 1.95, the face centred about 4.5 up, the mouth at about 4.05, the top of the hair at about 5.7 (× scale).
 
 - `skin`: a colour. Natural tones read best: `'#fbe0c8'`, `'#f2c9a0'`, `'#e8b88e'`, `'#d9a77c'`, `'#c08a5e'`, `'#a06e48'`, `'#7f5236'`, `'#5e3c28'`.
 - `top`: `{ kind, color, inner?, ... }`. **One strong colour per character** (red, orange, yellow, lime, green, teal, sky, blue, navy, purple, pink, brown, white, black). Kinds: `tee`, `hoodie`, `jacket`, `zip`, `plaid`, `suit` (`tie: colour`), `denim` (`stripes: true` for a striped shirt under it), `vest`, `uniform` (collar, badge), `letter` (`text: 'E'`; `ink`, `box`), `stripes` (`inner` = the stripe colour). Any top takes `crop: true` and `sleeve: 0..1`.
@@ -102,7 +102,7 @@ On a character `c`:
 - `c.walk(phase)` swings arms and legs with a little bounce (use `t * 9`); `c.idle(t)` sways, looks around and blinks.
 - `c.speak(mouthAt(state.mouth, globalT))` while that character is speaking, `c.speak(null)` otherwise. Most faces lip-sync; faces that already hold the mouth wide open (laugh, scream, shout, cry) keep their shape.
 - `c.airborne = true` when they hop, float or fall; the frame check then doesn't ask for feet on the floor.
-- `c.head` is the head group (centre of the head, face toward +z): add your own props there (a sign over the head, a hat you built). `c.parts.head` is the head mesh itself (turned 180 degrees like the old avatar, so props built for it with `rotation.y = Math.PI` still face front). The head is 1.8 wide and 2.0 tall. The torso is about 1.4 × 2.3 × 1.1 with its origin at its centre.
+- `c.head` is the head group (centre of the head, face toward +z): add your own props there (a sign over the head, a hat you built). `c.parts.head` is the head mesh itself (turned 180 degrees like the old avatar, so props built for it with `rotation.y = Math.PI` still face front). The head is about 1.9 wide and 2.0 tall. The torso is about 1.3 wide, 1.7 tall and 1.0 deep, with its origin at its centre.
 - Parts you can attach to or hide: `head`, `torso`, `armL`, `armR`, `handL`, `handR`, `legL`, `legR`. On the torso, the front faces +z: a thing held in front goes at a positive z.
 - Handy poses: hands over mouth `armL: [150, 8], armR: [150, 8], head: [-14, 0, 0]`; arms up `[170, 14]`; pointing `armR: [95, 0]`; shrug `armL: [30, 40], armR: [30, 40]`; a wave `armR: [160, 30 + Math.sin(t * 10) * 15]`. A pose overrides only the parts it names; the rest keep breathing.
 

@@ -39,11 +39,12 @@ export function softify(m, { rim = 0.32, fill = 0.24 } = {}) {
 const vinyl = (o = {}) => { const { clearcoat, clearcoatRoughness, rim, fill, ...rest } = o; void clearcoat; void clearcoatRoughness; return softify(new T.MeshStandardMaterial({ roughness: 0.62, metalness: 0, ...rest }), { rim, fill }) }
 
 // ---------- proportions (studs) ----------
-const HIP = 1.5            // hip joint height (top of the legs)
-const NECK = 2.02          // top of the torso, from the hip
-const HEAD_C = 3.06        // head centre above the hip -> about 4.56 above the feet
+const HIP = 1.95           // hip joint height: long thin legs, a short body under a big head
+const NECK = 2.02          // the torso is designed (and its clothes drawn) at this height, then squashed by TK
+const TK = 0.74, TW = 0.93 // torso height and width factors: the real torso is about 1.5 tall and 1.3 wide
+const HEAD_C = 2.55        // head centre above the hip -> about 4.5 above the feet
 const HA = 0.9, HB = 1.0, HZ = 0.9 // head half-width, half-height, depth factor
-const SHOULDER = [0.86, 1.6] // arm pivot x and height above the hip
+const SHOULDER = [0.78, 1.19] // arm pivot x and height above the hip
 const REST_OUT = 7         // degrees: arms hang a little away from the body
 
 // ---------- the head ----------
@@ -52,7 +53,7 @@ function headPoint(th, ph, out = 0) {
   const c = Math.cos(th), s = Math.sin(th), top = c >= 0
   const e = top ? 2 / 2.5 : 2 / 2.15 // a little squarer on top, rounder at the chin
   const y = (top ? HB : HB * 0.96) * Math.sign(c) * Math.abs(c) ** e
-  const cheeks = 1 + 0.045 * Math.exp(-(((th - 1.95) / 0.38) ** 2)), chin = 1 - 0.16 * sm(2.25, 3.05, th)
+  const cheeks = 1 + 0.08 * Math.exp(-(((th - 2.05) / 0.42) ** 2)) - 0.05 * Math.max(0, c) ** 2, chin = 1 - 0.1 * sm(2.4, 3.1, th) // full cheeks and a wide soft jaw
   const rho = HA * cheeks * chin * Math.abs(s) ** e
   let x = rho * Math.sin(ph), z = rho * Math.cos(ph) * HZ
   if (out) { const L = Math.hypot(x, y, z) || 1; return new T.Vector3(x + (x / L) * out, y + (y / L) * out, z + (z / L) * out) }
@@ -105,7 +106,7 @@ const FACE_DEF = {
 }
 /** Faces whose mouth can follow the voice (the others already hold their mouth open in a shape). */
 const LIPSYNC = new Set(['neutral', 'smile', 'smirk', 'frown', 'sad', 'angry', 'determined', 'oh', 'talk', 'freezing', 'glasses', 'happy', 'sleep', 'cute', 'wink', 'love', 'cool', 'worried', 'squint', 'bored', 'stare', 'star', 'shy', 'lash', 'tear', 'shine', 'sweat', 'grin', 'epic', 'fang', 'fangs', 'buck', 'blink', 'shock', 'scared', 'dizzy', 'spiral', 'tongue', 'cat', 'laugh', 'xd', 'mad', 'teeth'])
-const EYE_X = 0.3, EYE_Y = 0.03, BROW_Y = 0.29, NOSE_Y = -0.17, MOUTH_Y = -0.44
+const EYE_X = 0.3, EYE_Y = -0.02, BROW_Y = 0.21, NOSE_Y = -0.21, MOUTH_Y = -0.45
 
 /**
  * Draw one face onto a canvas covering the front of the head (x -0.9..0.9, y -1..1 in studs).
@@ -174,7 +175,7 @@ function drawFace(g, W, H, name, look, talk, blink) {
   if (ex.shades || look.shades) { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X(s * 0.05), Y(EYE_Y + 0.13)); g.lineTo(X(s * 0.5), Y(EYE_Y + 0.15)); g.quadraticCurveTo(X(s * 0.47), Y(EYE_Y - 0.17), X(s * 0.26), Y(EYE_Y - 0.15)); g.quadraticCurveTo(X(s * 0.06), Y(EYE_Y - 0.12), X(s * 0.05), Y(EYE_Y + 0.13)); fill('#141418'); stroke(0.02, '#000') ; ell(s * 0.37, EYE_Y + 0.07, 0.05, 0.025, -0.3); fill('rgba(255,255,255,0.55)') } path([[-0.5, EYE_Y + 0.15], [0.5, EYE_Y + 0.15]]); stroke(0.035, '#141418') }
 
   // ---- brows (the hair colour)
-  const bc = look.brow ?? '#3a2a20', bw = 0.045
+  const bc = look.brow ?? '#3a2a20', bw = 0.034
   const brow = (s, inY, outY, mid = 0.03) => { const x0 = s * (gap - 0.12), x1 = s * (gap + 0.14); quad([x0, BROW_Y + inY], [(x0 + x1) / 2, BROW_Y + Math.max(inY, outY) + mid], [x1, BROW_Y + outY]); stroke(bw, bc) }
   for (const s of [-1, 1]) {
     if (brows === 'flat') brow(s, 0, -0.01)
@@ -267,16 +268,16 @@ function faceTexture(name, look, talk, blink) {
  * hang = hair below the jaw falls straight down to this height (head-local y); bump = soft curls.
  */
 export const HAIR_STYLES = {
-  short: { front: 0.98, side: 1.6, back: 2.15, thick: 0.1, top: 0.1 },
-  swept: { front: 0.92, side: 1.62, back: 2.15, thick: 0.1, top: 0.14, part: 0.22, quiff: 0.14 },
-  messy: { front: 1.02, side: 1.66, back: 2.2, thick: 0.13, top: 0.12, scallop: 0.09, bump: 0.035 },
-  spiky: { front: 0.98, side: 1.6, back: 2.1, thick: 0.1, top: 0.06, spikes: 9 },
+  short: { front: 1.08, side: 1.62, back: 2.15, thick: 0.15, top: 0.2, scallop: 0.03 },
+  swept: { front: 1.0, side: 1.64, back: 2.15, thick: 0.15, top: 0.2, part: 0.24, quiff: 0.16 },
+  messy: { front: 1.1, side: 1.68, back: 2.2, thick: 0.17, top: 0.2, scallop: 0.09, bump: 0.035 },
+  spiky: { front: 1.04, side: 1.6, back: 2.1, thick: 0.13, top: 0.1, spikes: 9 },
   buzz: { front: 0.86, side: 1.62, back: 2.1, thick: 0.03, top: 0.0, dark: 0.85 },
-  bob: { front: 1.16, side: 2.25, back: 2.35, thick: 0.14, top: 0.1, hang: -0.62, fringe: 1 },
-  long: { front: 1.1, side: 2.3, back: 2.4, thick: 0.13, top: 0.1, hang: -1.75, part: 0.16, fringe: 1 },
-  bun: { front: 0.96, side: 1.7, back: 2.1, thick: 0.08, top: 0.06, bun: 'top', part: 0.12 },
-  ponytail: { front: 1.0, side: 1.72, back: 2.1, thick: 0.08, top: 0.06, pony: 1, scallop: 0.04 },
-  pigtails: { front: 1.08, side: 1.75, back: 2.1, thick: 0.08, top: 0.06, pig: 1, fringe: 1 },
+  bob: { front: 1.2, side: 2.3, back: 2.4, thick: 0.17, top: 0.18, hang: -0.62, fringe: 1 },
+  long: { front: 1.16, side: 2.3, back: 2.4, thick: 0.16, top: 0.18, hang: -1.75, part: 0.16, fringe: 1 },
+  bun: { front: 1.04, side: 1.7, back: 2.1, thick: 0.11, top: 0.1, bun: 'top', part: 0.12 },
+  ponytail: { front: 1.08, side: 1.72, back: 2.1, thick: 0.11, top: 0.1, pony: 1, scallop: 0.04 },
+  pigtails: { front: 1.14, side: 1.75, back: 2.1, thick: 0.11, top: 0.1, pig: 1, fringe: 1 },
   afro: { front: 0.86, side: 1.65, back: 2.1, thick: 0.42, top: 0.12, bump: 0.06 },
   curly: { front: 1.02, side: 2.05, back: 2.25, thick: 0.2, top: 0.1, bump: 0.045, bumpF: 8, hang: -0.4, scallop: 0.06 },
   mohawk: { front: 0.9, side: 1.62, back: 2.1, thick: 0.02, top: 0, dark: 0.8, crest: 1 },
@@ -421,7 +422,7 @@ export function Pal(o = {}) {
   const top = { seed: o.seed, kind: 'tee', color: '#3d6fd6', ...(o.top ?? {}) }, pants = { kind: 'plain', color: '#2b3550', ...(o.pants ?? {}) }
   const hairColor = o.hair?.color ?? '#3a2620'
   const IRIS = ['#3a2a20', '#2a3f6a', '#2f5a3a', '#5a4030', '#1d1a1c', '#4a6a8a']
-  const look = { skin, iris: IRIS[Math.floor(r() * IRIS.length)], brow: shade(hairColor, o.hair?.style === 'none' ? 0.6 : 0.85), lips: mix('#d9605a', skin, 0.25), nose: ['curve', 'curve', 'button', 'dot'][Math.floor(r() * 4)], eyeSize: 0.95 + r() * 0.12, eyeGap: 0.95 + r() * 0.1, mouthWide: 0.9 + r() * 0.25, ...(o.face ?? {}) }
+  const look = { skin, iris: IRIS[Math.floor(r() * IRIS.length)], brow: shade(hairColor, o.hair?.style === 'none' ? 0.6 : 0.85), lips: mix('#d9605a', skin, 0.25), nose: ['curve', 'curve', 'button', 'dot'][Math.floor(r() * 4)], eyeSize: 0.8 + r() * 0.12, eyeGap: 0.95 + r() * 0.1, mouthWide: 0.8 + r() * 0.2, ...(o.face ?? {}) }
   look.key = JSON.stringify(look)
   const build = o.build ?? 'normal', bw = build === 'slim' ? 0.88 : build === 'round' ? 1.16 : 1
   const skinMat = vinyl({ color: skin, roughness: 0.7, fill: 0.3, rim: 0.3 }) // faces stay bright and friendly, even in shade
@@ -430,17 +431,18 @@ export function Pal(o = {}) {
   // legs: pivot at the hip
   const hip = {}, legTex = canvasTex(64, 128, (g, w, h) => {
     const pc = pants.color ?? '#2b3550'; g.fillStyle = pc; g.fillRect(0, 0, w, h)
-    if (pants.kind === 'shorts' || pants.kind === 'skirt') { g.fillStyle = skin; g.fillRect(0, h * 0.42, w, h) }
+    if (pants.kind === 'skirt') { g.fillStyle = skin; g.fillRect(0, 0, w, h) } // the skirt covers the top of the legs
+    if (pants.kind === 'shorts') { g.fillStyle = skin; g.fillRect(0, h * 0.3, w, h) }
     if (pants.kind === 'stripe') { g.fillStyle = '#f2f2f2'; g.fillRect(w * 0.42, 0, w * 0.16, h) }
     if (pants.kind === 'jeans') { g.fillStyle = 'rgba(160,185,230,0.18)'; g.fillRect(w * 0.3, 0, w * 0.4, h) }
   })
   const shoeMat = vinyl({ color: pants.shoes ?? shade(pants.color ?? '#2b3550', 0.55), roughness: 0.45 })
   for (const [s, x] of [['L', 0.34 * bw], ['R', -0.34 * bw]]) {
     const gp = new T.Group(); gp.position.set(x, HIP, 0); root.add(gp); hip[s] = gp
-    const lg = new T.CylinderGeometry(0.24 * bw, 0.21 * bw, 1.25, 20, 1) // parts stay centred on their origin: the collision check (check.js) needs it
-    const leg = new T.Mesh(lg, vinyl({ map: legTex, roughness: 0.7, clearcoat: 0.05 })); leg.position.y = -0.6; leg.castShadow = true; gp.add(leg); parts['leg' + s] = leg
-    const shoe = new T.Mesh(new T.SphereGeometry(1, 24, 14), shoeMat); shoe.scale.set(0.27 * bw, 0.2, 0.4); shoe.position.set(0, -1.3, 0.09); shoe.castShadow = true; gp.add(shoe)
-    const sole = new T.Mesh(new T.BoxGeometry(0.4, 0.06, 0.6), new T.MeshBasicMaterial({ visible: false })); sole.position.set(0, -1.47, 0.08); gp.add(sole); parts['sole' + s] = sole
+    const lg = new T.CylinderGeometry(0.2 * bw, 0.17 * bw, 1.66, 20, 1) // parts stay centred on their origin: the collision check (check.js) needs it
+    const leg = new T.Mesh(lg, vinyl({ map: legTex, roughness: 0.7, clearcoat: 0.05 })); leg.position.y = -0.83; leg.castShadow = true; gp.add(leg); parts['leg' + s] = leg
+    const shoe = new T.Mesh(new T.SphereGeometry(1, 24, 14), shoeMat); shoe.scale.set(0.24 * bw, 0.19, 0.36); shoe.position.set(0, -1.74, 0.08); shoe.castShadow = true; gp.add(shoe)
+    const sole = new T.Mesh(new T.BoxGeometry(0.4, 0.06, 0.6), new T.MeshBasicMaterial({ visible: false })); sole.position.set(0, -1.92, 0.08); gp.add(sole); parts['sole' + s] = sole
   }
   // body: torso, arms and head turn together around the waist
   const body = new T.Group(); body.position.y = HIP; root.add(body)
@@ -449,25 +451,26 @@ export function Pal(o = {}) {
   const tg = new T.LatheGeometry(pts, 48, Math.PI, Math.PI * 2), tp = tg.attributes.position, tuv = tg.attributes.uv
   for (let i = 0; i < tp.count; i++) { tuv.setY(i, vOf(tp.getY(i))); tp.setZ(i, tp.getZ(i) * 0.8) }
   const TC = (TORSO_Y0 + NECK) / 2; tg.translate(0, -TC, 0); tg.computeVertexNormals()
-  const torso = new T.Mesh(tg, vinyl({ map: torsoTexture(top, pants, skin), roughness: 0.68, clearcoat: 0.08 })); torso.position.y = TC; torso.castShadow = true; torso.receiveShadow = true; body.add(torso); parts.torso = torso
-  if (pants.kind === 'skirt') { const sk = new T.Mesh(new T.CylinderGeometry(0.7 * bw, 0.92 * bw, 0.7, 32, 1, true), vinyl({ color: pants.color, roughness: 0.7, side: T.DoubleSide })); sk.scale.z = 0.85; sk.position.y = 0.05; body.add(sk) }
+  const torso = new T.Mesh(tg, vinyl({ map: torsoTexture(top, pants, skin), roughness: 0.68, clearcoat: 0.08 })); torso.position.y = TC * TK; torso.scale.set(TW, TK, TW); torso.castShadow = true; torso.receiveShadow = true; body.add(torso); parts.torso = torso
+  if (pants.kind === 'skirt') { const sk = new T.Mesh(new T.CylinderGeometry(0.7 * bw, 0.92 * bw, 0.7, 32, 1, true), vinyl({ color: pants.color, roughness: 0.7, side: T.DoubleSide })); sk.scale.set(TW, TK, 0.85 * TW); sk.position.y = 0.05 * TK; body.add(sk) }
   // arms: thin tubes from the shoulder, a ball hand
   const sh = {}, armTex = armTexture(top, skin)
   for (const [s, x] of [['L', SHOULDER[0] * bw], ['R', -SHOULDER[0] * bw]]) {
     const gp = new T.Group(); gp.position.set(x, SHOULDER[1], 0); body.add(gp); sh[s] = gp
-    const ag = new T.CylinderGeometry(0.2, 0.17, 1.04, 24, 1)
-    const cap = new T.SphereGeometry(0.2, 24, 16) // a round shoulder: the arm is one smooth capsule
-    const arm = new T.Mesh(ag, vinyl({ map: armTex, roughness: 0.68, clearcoat: 0.08 })); arm.position.y = -0.52; arm.castShadow = true; gp.add(arm); parts['arm' + s] = arm
+    const ag = new T.CylinderGeometry(0.17, 0.15, 0.92, 24, 1)
+    const cap = new T.SphereGeometry(0.17, 24, 16) // a round shoulder: the arm is one smooth capsule
+    const arm = new T.Mesh(ag, vinyl({ map: armTex, roughness: 0.68, clearcoat: 0.08 })); arm.position.y = -0.46; arm.castShadow = true; gp.add(arm); parts['arm' + s] = arm
     const shoulderCap = new T.Mesh(cap, vinyl({ color: top.kind === 'vest' ? (top.inner ?? '#f4f4f4') : top.color ?? '#3d6fd6', roughness: 0.68 })); shoulderCap.castShadow = true; gp.add(shoulderCap)
-    const hand = new T.Mesh(new T.SphereGeometry(0.22, 24, 16), skinMat); hand.position.y = -1.18; hand.castShadow = true; gp.add(hand); parts['hand' + s] = hand
+    const hand = new T.Mesh(new T.SphereGeometry(0.2, 24, 16), skinMat); hand.position.y = -1.03; hand.castShadow = true; gp.add(hand); parts['hand' + s] = hand
   }
   // neck and head
-  const neck = new T.Group(); neck.position.y = NECK - 0.05; body.add(neck)
+  const neck = new T.Group(); neck.position.y = NECK * TK - 0.05; body.add(neck)
   const nk = new T.Mesh(new T.CylinderGeometry(0.2, 0.24, 0.3, 16), skinMat); nk.position.y = 0.1; neck.add(nk)
-  const headG = new T.Group(); headG.position.y = HEAD_C - (NECK - 0.05); neck.add(headG)
+  const headG = new T.Group(); headG.position.y = HEAD_C - neck.position.y; neck.add(headG)
   const head = new T.Mesh(headGeo(), skinMat); head.rotation.y = Math.PI /* like the old head: things a scene adds to parts.head with rotation.y = PI face front */; head.castShadow = true; head.receiveShadow = false /* no hard hair shadow across the face */; headG.add(head); parts.head = head
   const faceMat = softify(new T.MeshStandardMaterial({ transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }), { fill: 0.3, rim: 0.3 })
   const faceMesh = new T.Mesh(faceGeo(), faceMat); faceMesh.renderOrder = 1; headG.add(faceMesh)
+  { let th = 1.6; for (let i = 0; i < 30; i++) { const y = headPoint(th, 0).y; th += (y - (NOSE_Y + 0.03)) * 0.8 } const np = headPoint(th, 0); const nose = new T.Mesh(new T.SphereGeometry(0.1, 20, 14), vinyl({ color: shade(skin, 0.96), roughness: 0.8, rim: 0.04, fill: 0.22 })); nose.scale.set(0.8, 0.62, 0.42); nose.position.set(0, np.y, np.z - 0.02); headG.add(nose) } // a small soft nose in relief
   for (const s of [-1, 1]) { const ear = new T.Mesh(new T.SphereGeometry(0.16, 16, 12), skinMat); ear.scale.set(0.6, 1, 0.8); ear.position.set(s * 0.9, -0.02, -0.02); ear.castShadow = true; headG.add(ear) }
   const hairOpt = { seed: o.seed, ...(o.hair ?? { style: 'short' }), color: hairColor }; let hairG = buildHair(hairOpt), hatHair = false; headG.add(hairG)
 
@@ -509,7 +512,7 @@ export function Pal(o = {}) {
     wings: (c = '#f4f4f4') => { const g = new T.Group(); for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) { const f = sph(0.5 - i * 0.06, i % 2 ? c : shade(c, 0.92), 16); f.scale.set(1.8, 0.45, 0.12); f.position.set(sx * (0.7 + i * 0.12), 1.55 - i * 0.22, -0.65 - i * 0.02); f.rotation.z = sx * (0.5 - i * 0.12); g.add(f) } return g },
     badge: (c = '#f2c230') => { const g = new T.Group(), b = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 0.04, 6), gm(c, 0.25)); b.rotation.x = Math.PI / 2; b.position.set(0.32, 1.45, 0.54); g.add(b); return g },
     pet: (c = '#e8792c', belly = '#f4f4f4') => { const g = new T.Group(), b = sph(0.28, c); b.scale.set(1, 0.85, 1.3); b.position.set(0.82, 2.0, 0); const h = sph(0.24, c); h.position.set(0.82, 2.3, 0.26); const mz = sph(0.1, belly, 12); mz.position.set(0.82, 2.25, 0.48); g.add(b, h, mz); for (const sx of [-1, 1]) { const e = new T.Mesh(new T.ConeGeometry(0.07, 0.16, 10), gm(c)); e.position.set(0.82 + sx * 0.12, 2.52, 0.24); const eye = sph(0.035, '#16161c', 8); eye.position.set(0.82 + sx * 0.09, 2.36, 0.47); g.add(e, eye) } return g },
-    bracelet: (c = '#d9b46a') => { const g = new T.Group(), b = new T.Mesh(new T.TorusGeometry(0.17, 0.04, 8, 20), gm(c, 0.3)); b.rotation.x = Math.PI / 2; b.position.y = -1.0; g.add(b); return g },
+    bracelet: (c = '#d9b46a') => { const g = new T.Group(), b = new T.Mesh(new T.TorusGeometry(0.17, 0.04, 8, 20), gm(c, 0.3)); b.rotation.x = Math.PI / 2; b.position.y = -0.86; g.add(b); return g },
     hammer: (c = '#8a5a2c', head2 = '#8d93a3') => { const g = new T.Group(), h = cyl(0.06, 0.06, 1.2, c, 10); h.position.y = 0.3; const hd = blk(0.6, 0.3, 0.3, head2); hd.position.y = 0.95; g.add(h, hd); return g },
     sword: (c = '#cfd4dc', grip = '#8a5a2c') => { const g = new T.Group(), b = blk(0.14, 1.6, 0.04, c); b.position.y = 1.0; const gd = blk(0.5, 0.08, 0.12, '#f2c230'); gd.position.y = 0.2; const gp = cyl(0.05, 0.05, 0.36, grip, 10); g.add(b, gd, gp); return g },
     wand: (c = '#22242c', tip = '#ffe14a') => { const g = new T.Group(), b = cyl(0.035, 0.035, 1.0, c, 8); b.position.y = 0.4; const s2 = new T.Mesh(new T.OctahedronGeometry(0.14), new T.MeshStandardMaterial({ color: tip, emissive: tip, emissiveIntensity: 1.5 })); s2.position.y = 0.95; g.add(b, s2); return g },
@@ -519,7 +522,7 @@ export function Pal(o = {}) {
     lollipop: (c = '#ff5fb0') => { const g = new T.Group(), st = cyl(0.03, 0.03, 0.8, '#f4f4f4', 6); st.position.y = 0.3; const s2 = cyl(0.26, 0.26, 0.08, c, 24); s2.rotation.x = Math.PI / 2; s2.position.y = 0.8; g.add(st, s2); return g },
   }
   const headGear = new T.Group(); headGear.scale.setScalar(1.45); headGear.position.set(0, 0.04, -0.03); headG.add(headGear) // classic head -> this head
-  const bodyGear = new T.Group(); bodyGear.scale.set(bw, 1, 1); body.add(bodyGear)
+  const bodyGear = new T.Group(); bodyGear.scale.set(bw * TW, TK, 1); body.add(bodyGear)
   let face0 = null, talkKey = '', blinking = false
   const show = () => {
     const talk = talkKey && LIPSYNC.has(C.face) ? { level: Number(talkKey[0]), shape: talkKey.slice(1) } : null
@@ -537,7 +540,7 @@ export function Pal(o = {}) {
       const mk = GEAR[kind]; if (!mk) throw new Error(`wear: unknown "${kind}". Use ${WEARABLES.join(', ')}.`); const g = mk(...colors)
       if (ON_BODY.includes(kind)) bodyGear.add(g)
       else if (kind === 'bracelet') sh.L.add(g)
-      else if (IN_HAND.includes(kind)) { g.rotation.x = Math.PI / 2; g.position.set(0, -1.25, 0.12); g.scale.setScalar(1.2); sh.R.add(g) }
+      else if (IN_HAND.includes(kind)) { g.rotation.x = Math.PI / 2; g.position.set(0, -1.06, 0.12); g.scale.setScalar(1.1); sh.R.add(g) }
       else { if (WEAR.hats.includes(kind) && !hatHair) { hatHair = true; const big = ['afro', 'curly', 'spiky', 'mohawk', 'bun', 'messy', 'swept', 'pigtails'].includes(hairOpt.style), longish = ['long', 'bob', 'curly', 'pigtails', 'ponytail'].includes(hairOpt.style)
           if (big || hairOpt.style === 'none') { headG.remove(hairG); hairG = buildHair({ ...hairOpt, style: hairOpt.style === 'none' ? 'none' : longish ? 'bob' : 'short' }); headG.add(hairG) } hairG.scale.set(0.97, 0.93, 0.97) }
         headGear.add(g) }
