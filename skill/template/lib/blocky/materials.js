@@ -20,15 +20,16 @@ function canvasTex(size, fill) {
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), im = g.createImageData(size, size); fill(im.data); g.putImageData(im, 0, 0)
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t
 }
+const SOFT = (dark) => (globalThis.FK_PHOTO ? dark : 1 - (1 - dark) * 0.45) // the soft look: patterns stay, at about half the contrast
 function noiseTex(kind, dark) {
-  const key = kind + dark; if (TEX[key]) return TEX[key]
+  dark = SOFT(dark); const key = kind + dark; if (TEX[key]) return TEX[key]
   const size = 256, n = fbm({ fabric: 8, noise: 2, grass: 3, asphalt: 6 }[kind], size)
   return (TEX[key] = canvasTex(size, (d) => { for (let i = 0; i < size * size; i++) { const t = cl((n[i] - 0.3) / 0.4), v = (dark + (1.06 - dark) * t) / 1.06 * 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255 } }))
 }
 const PATTERNS = { brick: [1.6, 0.6, 0.05, 0.5, 0.62], siding: [40, 0.62, 0.05, 0, 0.74], shingle: [1.3, 0.75, 0.06, 0.5, 0.6], planks: [7, 0.9, 0.03, 0.37, 0.68], tiles: [2, 2, 0.035, 0, 0.7], cobble: [1.1, 0.55, 0.06, 0.5, 0.56], stone: [2.3, 1.15, 0.08, 0.37, 0.5] }
 function patTex(kind) {
   if (TEX[kind]) return TEX[kind]
-  const [bw, rh, mortar, off, dark] = PATTERNS[kind], px = 64, size = 512, n = fbm(3, size)
+  const [bw, rh, mortar, off, dark0] = PATTERNS[kind], dark = SOFT(dark0), px = 64, size = 512, n = fbm(3, size)
   return (TEX[kind] = canvasTex(size, (d) => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const X = x / px, Y = y / px, row = Math.floor(Y / rh), xs = X + (row % 2) * off * bw, bi = Math.floor(xs / bw)
     const fx = xs / bw - bi, fy = Y / rh - row, e = Math.min(fx * bw, (1 - fx) * bw, fy * rh, (1 - fy) * rh), m = e < mortar ? 0 : 1, sh = ((bi * 7 + row * 13) % 5) / 5 * 0.45 + 0.55

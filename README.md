@@ -31,6 +31,8 @@ Ce skill pour agent IA écrit l'histoire « Dans cette ville, à chaque fois que
 - **Accessoires** : lunettes, lunettes de soleil, moustache, barbe, taches de rousseur (dessinées sur le visage) ; casquette, bonnet, chapeau de fête, couronne, oreilles de chat, sac à dos, cape, animal sur l'épaule, ballon, baguette magique…
 - **Figurants générés** : `someone(seed)` crée un habitant unique (peau, couleur, coiffure, visage, tenue) à partir d'un nombre.
 
+**Rendu doux par défaut** : matière mate avec ombres adoucies et léger halo de contour sur les personnages, décors entièrement dessinés (couleurs propres, motifs discrets, arbres ronds, ciel pastel). L'ancien rendu photo (textures et arbres photo) reste disponible avec `globalThis.FK_PHOTO = true`.
+
 Les avatars sont un design original *dans l'esprit* des avatars de party-games ; aucun fichier, nom ni logo de jeu n'est utilisé, et le skill interdit d'en afficher à l'écran.
 
 ---

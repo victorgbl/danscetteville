@@ -19,15 +19,31 @@ function canvasTex(w, h, draw) {
 const shade = (hex, k) => { const c = new T.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString() }
 const mix = (a, b, k) => { const c = new T.Color(a); c.lerp(new T.Color(b), k); return '#' + c.getHexString() }
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
-/** Soft vinyl: a satin finish with a light clear coat, the look of a party-game avatar. */
-const vinyl = (o = {}) => new T.MeshPhysicalMaterial({ roughness: 0.55, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.5, ...o })
+/**
+ * The soft party-game finish: a matte surface whose shadow side never goes dark (fill) and a gentle light rim round the
+ * silhouette (rim), so the avatars look smooth and glowing instead of like hard plastic under the sun.
+ */
+export function softify(m, { rim = 0.32, fill = 0.24 } = {}) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uRim = { value: rim }; sh.uniforms.uFill = { value: fill }
+    sh.fragmentShader = 'uniform float uRim;\nuniform float uFill;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `{
+      float ndv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
+      float rimK = pow(1.0 - ndv, 2.4);
+      outgoingLight += diffuseColor.rgb * uFill + mix(diffuseColor.rgb, vec3(1.0), 0.55) * rimK * uRim;
+    }
+    #include <opaque_fragment>`)
+  }
+  m.customProgramCacheKey = () => `soft:${rim}:${fill}`
+  return m
+}
+const vinyl = (o = {}) => { const { clearcoat, clearcoatRoughness, rim, fill, ...rest } = o; void clearcoat; void clearcoatRoughness; return softify(new T.MeshStandardMaterial({ roughness: 0.62, metalness: 0, ...rest }), { rim, fill }) }
 
 // ---------- proportions (studs) ----------
 const HIP = 1.5            // hip joint height (top of the legs)
 const NECK = 2.02          // top of the torso, from the hip
-const HEAD_C = 3.1         // head centre above the hip -> 4.6 above the feet
+const HEAD_C = 3.06        // head centre above the hip -> about 4.56 above the feet
 const HA = 0.9, HB = 1.0, HZ = 0.9 // head half-width, half-height, depth factor
-const SHOULDER = [0.92, 1.6] // arm pivot x and height above the hip
+const SHOULDER = [0.86, 1.6] // arm pivot x and height above the hip
 const REST_OUT = 7         // degrees: arms hang a little away from the body
 
 // ---------- the head ----------
@@ -272,7 +288,7 @@ function buildHair(hair) {
   const st = hair && HAIR_STYLES[hair.style] !== undefined ? HAIR_STYLES[hair.style] : HAIR_STYLES[hair?.style] ?? HAIR_STYLES.short
   if (!hair || hair.style === 'none' || !st) return g
   const base = new T.Color(hair.color ?? '#3a2620'), r = rng(hair.seed ?? 7), ph0 = r() * 6
-  const m = vinyl({ vertexColors: true, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, side: T.DoubleSide })
+  const m = vinyl({ vertexColors: true, roughness: 0.45, side: T.DoubleSide, fill: 0.2, rim: 0.4 })
   const dark = st.dark ?? 1
   // the hairline round the head (front at ph 0)
   const edge = (ph) => {
@@ -296,7 +312,7 @@ function buildHair(hair) {
     const ph = v * 2 * Math.PI - Math.PI, e = edge(ph)
     // rows: 0..0.94 cover the scalp out to the hairline, the last rows roll the edge back onto the head
     const th = u < 0.94 ? (u / 0.94) * e : e, roll = u < 0.94 ? 1 : 1 - (u - 0.94) / 0.06 * 0.92
-    let p = headPoint(th, ph, thickAt(th, ph) * roll * sm(0, 0.1, e - th + 0.12 * roll) + 0.012)
+    let p = headPoint(th, ph, thickAt(th, ph) * roll * (0.35 + 0.65 * sm(0, 0.3, e - th)) + 0.012)
     if (st.hang && th > Math.PI / 2) { // below the widest point the hair falls straight down
       const q = headPoint(Math.PI / 2, ph, thickAt(Math.PI / 2, ph) * roll + 0.012), f = (th - Math.PI / 2) / Math.max(0.01, e - Math.PI / 2)
       const back = Math.abs(ph) > 1.1 ? 1 : sm(0.6, 1.1, Math.abs(ph)) // only the sides and the back hang long
@@ -312,7 +328,7 @@ function buildHair(hair) {
   fixSeam(geo, NT, NP)
   const shell = new T.Mesh(geo, m); shell.castShadow = true; g.add(shell)
   if (st.crest) { const c = new T.Mesh(new T.CapsuleGeometry(0.11, 1.0, 6, 12), m.clone()); c.material.vertexColors = false; c.material.color = base; c.rotation.x = Math.PI / 2; c.scale.set(1, 1, 1.8); c.position.set(0, 0.98, -0.1); c.rotation.x = Math.PI / 2 - 0.25; g.add(c) }
-  const solid = vinyl({ color: base, roughness: 0.42, clearcoat: 0.35 })
+  const solid = vinyl({ color: base, roughness: 0.45, fill: 0.2, rim: 0.4 })
   const ball = (rad, x, y, z, sx = 1, sy = 1, sz = 1) => { const b = new T.Mesh(new T.SphereGeometry(rad, 24, 16), solid); b.position.set(x, y, z); b.scale.set(sx, sy, sz); b.castShadow = true; g.add(b); return b }
   if (st.bun === 'top') ball(0.34, 0, 1.12, -0.18, 1, 0.9, 1)
   if (st.pony) { const curve = new T.CatmullRomCurve3([new T.Vector3(0, 0.55, -0.85), new T.Vector3(0, 0.35, -1.12), new T.Vector3(0, -0.2, -1.12), new T.Vector3(0, -0.75, -1.0)]); const tg = new T.TubeGeometry(curve, 24, 0.2, 14, false); const pa = tg.attributes.position; for (let i = 0; i < pa.count; i++) { const v = new T.Vector3().fromBufferAttribute(pa, i); const tt = (0.55 - v.y) / 1.3; const k = 1 - Math.min(1, Math.max(0, tt)) * 0.55; const c = curve.getPoint(Math.min(1, Math.max(0, tt))); v.sub(c).multiplyScalar(k).add(c); pa.setXYZ(i, v.x, v.y, v.z) } tg.computeVertexNormals(); const pm = new T.Mesh(tg, solid); pm.castShadow = true; g.add(pm); ball(0.1, 0, 0.55, -0.86).material = vinyl({ color: hair.tie ?? '#ff5fb0' }) }
@@ -408,7 +424,7 @@ export function Pal(o = {}) {
   const look = { skin, iris: IRIS[Math.floor(r() * IRIS.length)], brow: shade(hairColor, o.hair?.style === 'none' ? 0.6 : 0.85), lips: mix('#d9605a', skin, 0.25), nose: ['curve', 'curve', 'button', 'dot'][Math.floor(r() * 4)], eyeSize: 0.95 + r() * 0.12, eyeGap: 0.95 + r() * 0.1, mouthWide: 0.9 + r() * 0.25, ...(o.face ?? {}) }
   look.key = JSON.stringify(look)
   const build = o.build ?? 'normal', bw = build === 'slim' ? 0.88 : build === 'round' ? 1.16 : 1
-  const skinMat = vinyl({ color: skin, roughness: 0.6, clearcoat: 0.15, emissive: new T.Color(skin), emissiveIntensity: 0.14 }) // faces stay bright and friendly, even in shade
+  const skinMat = vinyl({ color: skin, roughness: 0.7, fill: 0.3, rim: 0.3 }) // faces stay bright and friendly, even in shade
   const parts = {}
 
   // legs: pivot at the hip
@@ -439,18 +455,18 @@ export function Pal(o = {}) {
   const sh = {}, armTex = armTexture(top, skin)
   for (const [s, x] of [['L', SHOULDER[0] * bw], ['R', -SHOULDER[0] * bw]]) {
     const gp = new T.Group(); gp.position.set(x, SHOULDER[1], 0); body.add(gp); sh[s] = gp
-    const ag = new T.CylinderGeometry(0.17, 0.145, 1.06, 18, 1)
-    const cap = new T.SphereGeometry(0.185, 20, 14) // a round shoulder that melts into the arm
-    const arm = new T.Mesh(ag, vinyl({ map: armTex, roughness: 0.68, clearcoat: 0.08 })); arm.position.y = -0.53; arm.castShadow = true; gp.add(arm); parts['arm' + s] = arm
-    const shoulderCap = new T.Mesh(cap, vinyl({ color: top.kind === 'vest' ? (top.inner ?? '#f4f4f4') : top.color ?? '#3d6fd6', roughness: 0.68 })); shoulderCap.castShadow = true; shoulderCap.scale.set(1.12, 1, 1.05); shoulderCap.position.set((s === 'L' ? -1 : 1) * 0.03, -0.02, 0); gp.add(shoulderCap)
-    const hand = new T.Mesh(new T.SphereGeometry(0.2, 20, 14), skinMat); hand.position.y = -1.2; hand.castShadow = true; gp.add(hand); parts['hand' + s] = hand
+    const ag = new T.CylinderGeometry(0.2, 0.17, 1.04, 24, 1)
+    const cap = new T.SphereGeometry(0.2, 24, 16) // a round shoulder: the arm is one smooth capsule
+    const arm = new T.Mesh(ag, vinyl({ map: armTex, roughness: 0.68, clearcoat: 0.08 })); arm.position.y = -0.52; arm.castShadow = true; gp.add(arm); parts['arm' + s] = arm
+    const shoulderCap = new T.Mesh(cap, vinyl({ color: top.kind === 'vest' ? (top.inner ?? '#f4f4f4') : top.color ?? '#3d6fd6', roughness: 0.68 })); shoulderCap.castShadow = true; gp.add(shoulderCap)
+    const hand = new T.Mesh(new T.SphereGeometry(0.22, 24, 16), skinMat); hand.position.y = -1.18; hand.castShadow = true; gp.add(hand); parts['hand' + s] = hand
   }
   // neck and head
   const neck = new T.Group(); neck.position.y = NECK - 0.05; body.add(neck)
-  const nk = new T.Mesh(new T.CylinderGeometry(0.22, 0.25, 0.4, 16), skinMat); nk.position.y = 0.12; neck.add(nk)
+  const nk = new T.Mesh(new T.CylinderGeometry(0.2, 0.24, 0.3, 16), skinMat); nk.position.y = 0.1; neck.add(nk)
   const headG = new T.Group(); headG.position.y = HEAD_C - (NECK - 0.05); neck.add(headG)
-  const head = new T.Mesh(headGeo(), skinMat); head.rotation.y = Math.PI /* like the old head: things a scene adds to parts.head with rotation.y = PI face front */; head.castShadow = true; head.receiveShadow = true; headG.add(head); parts.head = head
-  const faceMat = new T.MeshStandardMaterial({ transparent: true, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.14, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false })
+  const head = new T.Mesh(headGeo(), skinMat); head.rotation.y = Math.PI /* like the old head: things a scene adds to parts.head with rotation.y = PI face front */; head.castShadow = true; head.receiveShadow = false /* no hard hair shadow across the face */; headG.add(head); parts.head = head
+  const faceMat = softify(new T.MeshStandardMaterial({ transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }), { fill: 0.3, rim: 0.3 })
   const faceMesh = new T.Mesh(faceGeo(), faceMat); faceMesh.renderOrder = 1; headG.add(faceMesh)
   for (const s of [-1, 1]) { const ear = new T.Mesh(new T.SphereGeometry(0.16, 16, 12), skinMat); ear.scale.set(0.6, 1, 0.8); ear.position.set(s * 0.9, -0.02, -0.02); ear.castShadow = true; headG.add(ear) }
   const hairOpt = { seed: o.seed, ...(o.hair ?? { style: 'short' }), color: hairColor }; let hairG = buildHair(hairOpt), hatHair = false; headG.add(hairG)
@@ -507,7 +523,7 @@ export function Pal(o = {}) {
   let face0 = null, talkKey = '', blinking = false
   const show = () => {
     const talk = talkKey && LIPSYNC.has(C.face) ? { level: Number(talkKey[0]), shape: talkKey.slice(1) } : null
-    faceMat.map = faceMat.emissiveMap = faceTexture(C.face, look, talk, blinking); faceMat.needsUpdate = true
+    faceMat.map = faceTexture(C.face, look, talk, blinking); faceMat.needsUpdate = true
   }
   const C = { joints: { sh, hip }, look,
     /** Put something on, hold something, or add a pet: any name in WEARABLES. Colours are optional, e.g. wear('mask', '#e8792c', '#f4f4f4') for a fox head.

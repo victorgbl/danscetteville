@@ -22,6 +22,9 @@ const AMT = { noise: 0.11, grass: 0.12, asphalt: 0.2, fabric: 0.24 }
 const PHOTO = {}, PHOTO_KINDS = ['grass', 'brick', 'cobble', 'stone', 'planks', 'shingle', 'asphalt', 'snow', 'tiles', 'concrete', 'wood', 'fabric', 'sand']
 let surfacesReady = null
 export function loadSurfaces(base = '/textures/') {
+  // The soft cartoon look (the default) keeps every surface drawn: clean colours, gentle patterns, round trees and a
+  // painted sky. Set globalThis.FK_PHOTO = true before loadFonts() for the old photo textures, photo trees and photo sky.
+  if (!globalThis.FK_PHOTO) return (surfacesReady ??= Promise.resolve([]))
   const img = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src })
   return (surfacesReady ??= Promise.all([loadNature(base), ...PHOTO_KINDS.map(async (kind) => {
     try {
@@ -64,7 +67,8 @@ export function photoTree(kind, x, z, height = 18, tint = '#ffffff', turn = 0) {
 globalThis.FK_PHOTO_TREE = photoTree
 const FIRS = ['fir_a', 'fir_b', 'fir_c']
 const rp = (t, rx, ry) => { const c = t.clone(); c.repeat.set(Math.max(0.05, rx), Math.max(0.05, ry)); c.needsUpdate = true; return c }
-const mapOf = (kind, rx, ry) => PHOTO[kind] ? rp(PHOTO[kind].map, rx, ry) : M([200, 200, 200], { tex: kind === 'snow' ? 'noise' : kind, amt: AMT[kind] ?? null, rep: [Math.max(0.05, rx), Math.max(0.05, ry)] }).map
+const DRAWN_AS = { snow: 'noise', concrete: 'noise', sand: 'noise', wood: 'planks' } // surfaces with no drawn pattern of their own
+const mapOf = (kind, rx, ry) => PHOTO[kind] ? rp(PHOTO[kind].map, rx, ry) : M([200, 200, 200], { tex: DRAWN_AS[kind] ?? kind, amt: AMT[kind] ?? null, rep: [Math.max(0.05, rx), Math.max(0.05, ry)] }).map
 /**
  * Give every plain-coloured surface under root its texture. Call it once after building props or a set from boxes:
  * texturize(group). To choose a pattern for one mesh, set mesh.userData.tex = 'brick' (etc.) before calling.
@@ -203,7 +207,7 @@ export function backdrop(root, r, TH, inner = 70, snowy = false) {
 }
 /** The sky, the two lights, the fog and mood(name, at), shared by every outdoor world. */
 export function daylight(root, TH) {
-  const top = new T.Color(TH.sky[0]), hor = new T.Color(TH.sky[1]).lerp(new T.Color('#ffffff'), 0.5)
+  const top = new T.Color(TH.sky[0]).lerp(new T.Color('#ffffff'), globalThis.FK_PHOTO ? 0 : 0.22), hor = new T.Color(TH.sky[1]).lerp(new T.Color('#ffffff'), globalThis.FK_PHOTO ? 0.5 : 0.62) // soft look: a paler, gentler sky
   // the game's sky: deep azure straight up, a long smooth fade, a bright almost-white band at the horizon
   const dome = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 512; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512), mid = top.clone().lerp(hor, 0.45)
     gr.addColorStop(0, '#' + top.clone().multiplyScalar(0.86).getHexString()); gr.addColorStop(0.42, '#' + top.getHexString()); gr.addColorStop(0.7, '#' + mid.getHexString()); gr.addColorStop(0.86, '#' + hor.getHexString()); gr.addColorStop(1, '#' + hor.getHexString()); g.fillStyle = gr; g.fillRect(0, 0, 4, 512)
