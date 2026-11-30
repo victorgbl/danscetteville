@@ -561,6 +561,10 @@ export function Pal(o = {}) {
       if (p.torso) body.rotation.set(D(p.torso[0] ?? 0), D(p.torso[1] ?? 0), D(p.torso[2] ?? 0))
     },
     walk(phase, amp = 30) { C.walking = true; const a = Math.sin(phase) * amp; C.pose({ armL: [-a * 0.9, 4], armR: [a * 0.9, 4], legL: [a], legR: [-a] }); body.position.y = HIP + Math.abs(Math.cos(phase)) * 0.06 },
+    /** Sit on a seat whose top is at height seatTop (a bench, a chair, a wall): legs forward, bottom on the seat. Call after d.show. */
+    sit(seatTop = 1.6) { const s0 = root.scale.x; C.pose({ legL: [85], legR: [85] }); root.position.y += seatTop + 0.18 * s0 - HIP * s0; C.airborne = true; C.touching = true },
+    /** Turn the whole body round its middle (not round the feet): spin(360 * phase) is a backflip, spin(0, 90) a sideways tumble. Call after d.show. */
+    spin(ax = 0, az = 0) { const s0 = root.scale.x, h = 2.9 * s0, a = D(ax), b = D(az); root.rotation.x = -a; root.rotation.z = b; root.position.y += h * (1 - Math.cos(a) * Math.cos(b)); root.position.z += h * Math.sin(a); root.position.x -= h * Math.sin(b); C.airborne = true; C.touching = true },
     /** Idle life: a gentle sway, a little head drift, and a blink every few seconds. */
     idle(t) {
       const sd = o.seed ?? 0, b = Math.sin(t * 1.7 + sd) * 2

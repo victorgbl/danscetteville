@@ -16,6 +16,19 @@ These videos are made for the French "Dans cette ville" trend. **Write in French
 - **They brought nothing:** offer ideas across the shapes below (not 10 of the same shape) and let them pick.
 - **Any story works in this look:** a school drama, a scary story, a funny skit, a "what if" world, a true story told with round little people. The town rule is the default because it is proven, not because it is required.
 
+## Retention: why people stay to the end (read before every script)
+A first draft that lists funny examples one after another ("et puis… et puis…") loses people after 20 seconds, however good the gags are. Every script needs these, decided **before** the lines are written:
+- **An open question in the first 3 seconds, answered only in the last 5.** "Il me reste 1 heure." (for what?), "Ce corps-là, c'est pas le mien." (whose is it?).
+- **A clock or a stake** that comes back as it runs out: day 2, day 3, day 5, day 7 at 23:59.
+- **A twist that changes what the whole video meant**, then one punchline after it (the narrator was the dog all along, and keeps the boy's body; "demain, t'as rendez-vous chez le vétérinaire").
+- **Clues for the rewatch**: 3–4 details early on that only make sense after the twist (he loves biscuits, he hates the postman, he was under the table, he searched "with the nose"). A comment like "à quelle seconde t'as compris ?" then writes itself.
+- **A MAIS / DONC spine**: each line follows from or turns against the one before.
+- **Goofy by default**: absurd pictures over clever ideas (a granny doing backflips at the skate park, a baby bank manager paying everyone in biscuits).
+
+**The logic pass** (do it on every draft): read the lines as a viewer who knows only what came before. Remove anything that contradicts it (after "lui, il a volé les saucisses", "personne n'a vu son visage" makes no sense), anything that answers the open question early, and anything that names the twist (the name on a poster, written big, gives it away).
+
+**The spoiler map**: write down the twist and, for each clue, the first line where it may appear — in words or on screen. The build follows it shot by shot.
+
 ## The five proven shapes
 Measured on five viral shorts (30 to 118 seconds, up to 17 million views). All five open the same way: **the first sentence says the strange thing in under 3 seconds, and shot 1 already shows it happening.** Then the first 10–17 seconds show it on different people, one shot per example, before the main character arrives (15–25 % in).
 

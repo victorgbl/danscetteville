@@ -77,6 +77,11 @@ Au premier lancement, le skill installe Node.js si besoin (sans droits admin), p
 | Voix Kokoro | voix anglaise | **voix française `ff_siwis`**, instructions Mac/Linux en plus de Windows |
 | Étape « abonne-toi à la chaîne » | bloquait le rendu | **supprimée** |
 | Caméras / contrôle qualité | calés sur la tête-bloc | recalés pour la grosse tête ronde |
+| Scénario | liste de gags | **méthode de rétention** : question ouverte, compte à rebours, twist, indices pour le revisionnage, passe de logique, carte des spoilers, auto-notation |
+| Voix | une seule prise à refaire en entier | voix ElevenLabs naturelle en option, calage sur les vrais silences, **`cut-line` / `replace-line`** pour couper ou refaire une seule phrase |
+| Vérification | une image par phrase | **3 images par phrase** en planches lisibles (`stills lines`), personnage coincé dans un meuble = erreur bloquante, ciel qui suit la caméra |
+| Accessoires | à construire à la main | **chien animé, vrai bouquet, avis de recherche flouté, maison avec porte et vestibule**, `d.hold`, `c.sit`, `c.spin` |
+| Rendu | un seul processus | **morceaux en parallèle** avec relance automatique (4 fois plus rapide) |
 
 Les scènes écrites pour l'ancien avatar marchent toujours : `Classic(...)` est un alias de `Pal(...)`.
 

@@ -106,6 +106,22 @@ On a character `c`:
 - Parts you can attach to or hide: `head`, `torso`, `armL`, `armR`, `handL`, `handR`, `legL`, `legR`. On the torso, the front faces +z: a thing held in front goes at a positive z.
 - Handy poses: hands over mouth `armL: [150, 8], armR: [150, 8], head: [-14, 0, 0]`; arms up `[170, 14]`; pointing `armR: [95, 0]`; shrug `armL: [30, 40], armR: [30, 40]`; a wave `armR: [160, 30 + Math.sin(t * 10) * 15]`. A pose overrides only the parts it names; the rest keep breathing.
 
+### Helpers that keep the physics right
+- `d.hold(c, obj, { hand: 'R' | 'L', at: [x, y, z], turn })`: put a prop in a hand (upright, facing the way they face, never a wall). Raise the arm first with `c.pose`.
+- `c.sit(seatTop)` after `d.show`: legs forward, bottom on a seat whose top is at that height.
+- `c.spin(ax, az)` after `d.show`: turn round the body's middle — `c.spin(360 * phase)` is a backflip.
+- `d.shot('two', a, { with: b })`: both whole and centred, the camera on the side they face.
+
+## Ready-made props
+`import { dog, dogPose, bouquet, wantedPoster, houseFront } from '../lib/blocky/index.js'`
+- `dog({ fur, light, ears, collar })` → a round pet dog facing +z (head about 2.4 up); every frame `dogPose(dog, globalT, { run, wag, face: 'happy' | 'shock' | 'sad' | 'neutral', sniff, scratch })`.
+- `bouquet(colours?)` → real flowers in a paper cone; hold it low: `d.hold(c, b, { at: [0.2, -1.05, 0.45] })` with the arms at 8 degrees.
+- `wantedPoster({ title, lines, small, blob })` → a 2.4 × 3 poster with a blurred photo; a name the twist depends on goes in `small`.
+- `houseFront({ wall, roof, doorColor, hall })` → `{ root, door, hallLight }`: a house whose door (`door.rotation.y = -t * Math.PI / 2`) opens onto a lit hall; someone waiting inside stands at z -6.9, in the doorway at -6.2.
+
+## Beat ids
+Give every beat an `"id"` in story.json and switch on it in `update`: `const id = env.beat.id; if (id === 'hook') { … }`. Line numbers change when a line is cut (`node voice.mjs cut-line <n>`); ids do not.
+
 ## Lip-sync
 `const mouth = await loadMouth()` in `create` (reads `voice/mouth.json`, written by `node mouth.mjs` after the voice), then `mouthAt(mouth, globalT)` gives `{ open, wide, round }`.
 
@@ -231,7 +247,7 @@ really built (`kitPlace`, `world`, `indoor` all report themselves) and against t
   "keys": ["balloon", "3", "pia"],
   "beats": [{ "line": "In this town, …", "style": "town", "scene": "<scene>" }] }
 ```
-`"captions": false` turns off the engine's own captions, because the scene's overlay draws them in this look. A beat may also set `"pause"` (seconds of silence after it) and `"emotion"` (a delivery hint). The voice comes from step 4 only: the downloaded Kokoro Windows app, Google AI Studio in the browser, or the person's own audio file. `node voice.mjs import-audio <file>` fits one continuous narration file (WAV or MP3) to these beats and writes `voice/voice.mp3`, `voice/timing.json` and `voice/mouth.json`, which are what the renderer reads. Background music is fixed to `audio/bg.mp3` with the supplied track; the renderer loops it under the voice automatically. Keep `"music": "audio/bg.mp3"`, `"musicVolume": 0.12` and `"sound": { "bed": "none", "music": -14 }` in every story.
+`"captions": false` turns off the engine's own captions, because the scene's overlay draws them in this look. A beat may also set `"id"` (a short name the scene switches on), `"pause"` (seconds of silence after it, for `import-lines`) and `"emotion"` (a delivery hint). The voice comes from step 4 only: the downloaded Kokoro Windows app, Google AI Studio in the browser, or the person's own audio file. `node voice.mjs import-audio <file>` fits one continuous narration file (WAV or MP3) to these beats and writes `voice/voice.mp3`, `voice/timing.json` and `voice/mouth.json`, which are what the renderer reads. Background music is fixed to `audio/bg.mp3` with the supplied track; the renderer loops it under the voice automatically. Keep `"music": "audio/bg.mp3"`, `"musicVolume": 0.12` and `"sound": { "bed": "none", "music": -14 }` in every story.
 
 `"caption"` (optional) changes the caption style: `{ "words": 1 | 2 | 3, "keyColors": ["#ffd21f"], "keyCase": "lower" | "upper", "y": 0.66 }`. Several `keyColors` rotate from caption to caption. Three words only fit when the words are short: use 2 for long sentences. Examples: one word at a time `{ "words": 1 }`; coloured key word per line `{ "words": 3, "keyColors": ["#3fd04b", "#39a7ff", "#ff5fb0", "#ff4a3d", "#ffd21f"] }`; red caps key word `{ "words": 3, "keyColors": ["#ff4a3d"], "keyCase": "upper" }`.
 

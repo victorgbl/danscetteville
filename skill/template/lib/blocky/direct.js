@@ -227,6 +227,9 @@ export function direct(env, cast) {
       if (bl[index - 1]) state.framing.push(`BIG: line ${index} and line ${index + 1} both show a big number; keep them for the numbers that matter`)
       state.big = String(text); log.push({ kind: 'big', key: `big:${index}:${text}`, at: t, text: String(text) })
     },
+    /** Put a prop in a hand: d.hold(c, obj, { hand: 'R' | 'L', at: [x, y, z] (offset from the shoulder, default the palm), turn }).
+     * The prop shows, stands upright, faces the way the person faces and never counts as a wall. Raise the arm first with c.pose. */
+    hold(c, obj, { hand = 'R', at: off = [0, -1.06, 0.22], turn = 0 } = {}) { obj.visible = true; obj.userData.carried = true; c.root.updateMatrixWorld(true); const v = new T.Vector3(...off); (c.joints?.sh?.[hand] ?? c.root).localToWorld(v); obj.position.copy(v); obj.rotation.set(0, c.root.rotation.y + D(turn), 0); return obj },
     /** This shot shows a thing, not a person (a frog, a sign, an empty street): no one has to be in frame. */
     allowEmpty() { state.allowEmpty = true },
     /**
@@ -247,8 +250,12 @@ export function direct(env, cast) {
       if (kind === 'top') return d.cam([p.x + Math.sin(a) * 2 * s, p.y + 15 * s, p.z + Math.cos(a) * 2 * s], [p.x, p.y + 1.5 * s, p.z], lens ?? 46, 15 * s)
       if (kind === 'ots' && other) { const q = other.root.position, qs = other.root.scale.x, dx = p.x - q.x, dz = p.z - q.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L
         return d.cam([p.x + ux * 3.2 * s - uz * 1.4 * s, head + 0.4 * s, p.z + uz * 3.2 * s + ux * 1.4 * s], [q.x, q.y + 4.3 * qs, q.z], lens ?? 42, L + 3.2 * s) }
-      if (kind === 'two' && pal) { const q = pal.root.position, mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, sep = Math.hypot(p.x - q.x, p.z - q.z), dist = Math.max(10, sep * 2.1) * s, aa = Math.atan2(q.x - p.x, q.z - p.z) + Math.PI / 2 + D(side)
-        return d.cam([mx + Math.sin(aa) * dist, head - 0.4 * s, mz + Math.cos(aa) * dist], [mx, head - 1.2 * s, mz], lens ?? 46, dist) }
+      if (kind === 'two' && pal) {   // both whole and centred, the camera on the side they face (or +z when they face each other)
+        const q = pal.root.position, qs = pal.root.scale.x, mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, sep = Math.hypot(p.x - q.x, p.z - q.z), dist = Math.max(9 * Math.max(s, qs), sep * 2.8 + 3) - (lens ? 0 : 0)
+        let nx = -(q.z - p.z) / (sep || 1), nz = (q.x - p.x) / (sep || 1); const fx = Math.sin(c.root.rotation.y) + Math.sin(pal.root.rotation.y), fz = Math.cos(c.root.rotation.y) + Math.cos(pal.root.rotation.y)
+        if (nx * fx + nz * fz < -0.05 || (Math.abs(nx * fx + nz * fz) <= 0.05 && nz < 0)) { nx = -nx; nz = -nz }
+        const a2 = Math.atan2(nx, nz) + D(side), hy = Math.max(p.y + 4.5 * s, q.y + 4.5 * qs)
+        return d.cam([mx + Math.sin(a2) * dist, hy - 0.4, mz + Math.cos(a2) * dist], [mx, hy - 1.3, mz], lens ?? 48, dist) }
       throw new Error(`d.shot: unknown kind "${kind}" (face, medium, wide, low, top, ots, two)`)
     },
     /**
@@ -280,7 +287,7 @@ export function direct(env, cast) {
       for (const [s0, st, du] of state.shakes) { const a = t - s0; if (a >= 0 && a < du) { const k = st * (1 - a / du); camera.position.x += Math.sin(a * 83) * k; camera.position.y += Math.sin(a * 97 + 1) * k * 0.7; camera.position.z += Math.sin(a * 71 + 2) * k * 0.5 } }
       if (env.scene) for (const c of cast) { if (!c.root.visible || c.airborne || c.touching || c.riding) continue
         const p = c.root.position, [nx, nz] = clearSpot(env.scene, p.x, p.y, p.z, c.root.scale.x, c.root.rotation.y)
-        if (Math.abs(nx - p.x) + Math.abs(nz - p.z) > 0.01) { p.x = nx; p.z = nz; const k = `moved:${c.name}:${index}`; if (!(state.movedLog ??= {})[k] && !/^npc/.test(c.name)) { state.movedLog[k] = 1; console.log(`MOVED: ${c.name} was inside a prop in line ${index + 1}; moved to a clear spot (${nx.toFixed(1)}, ${nz.toFixed(1)})`) } } } log.push({ kind: 'shot', key: `shot:${index}:${d.n}`, at: lineStart + d.t0, cam: [camera.position.x, camera.position.y, camera.position.z] }); state.issues = state.framing.concat(report(cast.filter((c) => c.root.visible && !c.airborne && !c.standOn), floorY)).concat(vehicleClips(env.scene, cast, camera), propClips(env.scene, cast, camera), onTheSpot(cast, t, `${index}:${d.n}`)); window.FK_ISSUES = state.issues /* every issue (bodies, props, vehicles, walking on the spot, framing) blocks the video */ },
+        if (Math.abs(nx - p.x) + Math.abs(nz - p.z) > 0.01) { if (!/^npc/.test(c.name)) state.framing.push(`MOVED: ${c.name} stands inside a prop at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}); the engine pushes them out every frame and the shot jitters: put them on open ground near (${nx.toFixed(1)}, ${nz.toFixed(1)})`); p.x = nx; p.z = nz; const k = `moved:${c.name}:${index}`; if (!(state.movedLog ??= {})[k] && !/^npc/.test(c.name)) { state.movedLog[k] = 1; console.log(`MOVED: ${c.name} was inside a prop in line ${index + 1}; moved to a clear spot (${nx.toFixed(1)}, ${nz.toFixed(1)})`) } } } log.push({ kind: 'shot', key: `shot:${index}:${d.n}`, at: lineStart + d.t0, cam: [camera.position.x, camera.position.y, camera.position.z] }); state.issues = state.framing.concat(report(cast.filter((c) => c.root.visible && !c.airborne && !c.standOn), floorY)).concat(vehicleClips(env.scene, cast, camera), propClips(env.scene, cast, camera), onTheSpot(cast, t, `${index}:${d.n}`)); window.FK_ISSUES = state.issues /* every issue (bodies, props, vehicles, walking on the spot, framing) blocks the video */ },
   }
   return d
 }

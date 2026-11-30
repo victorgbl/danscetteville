@@ -57,17 +57,27 @@ The workspace is the folder `pals-shorts` in the person's home folder (`~/pals-s
 
 ### 2. Story ideas (STOP)
 
-Read `script.md` (section 0 decides whose story it is; "Language" says how to write in French). **A script the person brought is voiced word for word**: only split it into lines, suggest at most 3 changes and make none without a yes. With nothing given, show **exactly 6 ideas** as a table (the opening line — "Dans cette ville, …" —, what you see, who it is about, the last line, which shape) across at least 3 of the five shapes in `script.md`, mark your top 3 with one line each on why, and ask which one. Always add a final row **7 — Ta propre histoire (idée perso)**. If they pick 7, ask them for their rule, idea or script and **STOP**; do not invent one for them. `examples.md` has finished scripts (in English); never reuse them.
+Read `script.md` (section 0 decides whose story it is; "Language" says how to write in French). **A script the person brought is voiced word for word**: only split it into lines, suggest at most 3 changes and make none without a yes. With nothing given, show **exactly 6 ideas** as a table (the opening line — "Dans cette ville, …" —, what you see, who it is about, **what keeps people watching** (a countdown, a mystery, a stake), **the twist or punchline at the end**, which shape). **The ideas are goofy by default**: absurd rules with pictures that make people laugh in one second (a granny doing backflips, a baby running a bank). A rule that is only "nice" or "strange" is not enough across at least 3 of the five shapes in `script.md`, mark your top 3 with one line each on why, and ask which one. Always add a final row **7 — Ta propre histoire (idée perso)**. If they pick 7, ask them for their rule, idea or script and **STOP**; do not invent one for them. `examples.md` has finished scripts (in English); never reuse them.
 
 ### 3. Script (STOP)
 
-**After they pick the idea, first ask for the video length and STOP.** Ask exactly: "Quelle durée pour la vidéo ? 1) 30 secondes  2) 40 secondes  3) Une minute." Wait for their answer; do not write or show the script before they choose. If they name another length, use it. Then write the complete narration script to that length — in French: words = seconds × 3.6 (30 s ≈ 110 words, 40 s ≈ 145, 60 s ≈ 215); in English: × 4.3 (30 s ≈ 130, 40 s ≈ 170, 60 s ≈ 260). Show **every plain line** in story order (one line per shot), with the title and the word count above them — **never as a numbered table**, which looks like the idea-picking list — and ask in bold, exactly: **TU VALIDES LE SCRIPT ? (OUI / NON)**. This is a **STOP**. Nothing about a voice, provider, key, sample or sound may be said or done before they approve the words. On approval, go to step 4; writing `story.json` is its first action.
+**After they pick the idea, first ask for the video length and STOP.** Ask exactly: "Quelle durée pour la vidéo ? 1) 30 secondes  2) 40 secondes  3) Une minute." Wait for their answer; do not write or show the script before they choose. If they name another length, use it. Then write the complete narration script to that length — in French: words = seconds × 3.6 (30 s ≈ 110 words, 40 s ≈ 145, 60 s ≈ 215); in English: × 4.3 (30 s ≈ 130, 40 s ≈ 170, 60 s ≈ 260). **Write it with this method, every time** (script.md, "Retention"):
+1. **The thread before the lines:** the open question asked in the first 3 seconds and answered only at the end; the clock or stake that makes it urgent ("7 jours… sinon c'est pour toujours. Il me reste 1 heure."); the twist; 3–4 clues hidden in early lines that make sense on a rewatch.
+2. **Two hooks**, pick the one that can't be said of any other story.
+3. **A MAIS / DONC spine:** every line follows from or turns against the one before; never "et puis". A gag list is not a story.
+4. **The logic pass:** read the script as a viewer who knows only what was said so far. Nothing contradicts what we already know (no "personne n'a vu son visage" right after we learned who did it), no line answers the open question early.
+5. **The spoiler map:** the twist, and for every clue the first line it may appear in — on screen as well as in words (a face, a tail, a name written big on a sign all count).
+6. **Score it** (hook, retention, payoff, comments, sounds human), each out of 10; anything under 8 is rewritten before the person sees it.
+
+Show **every plain line** in story order (one line per shot), with the title and the word count above them, then under it the thread, the twist and your scores in 3 short lines — **never as a numbered table**, which looks like the idea-picking list — and ask in bold, exactly: **TU VALIDES LE SCRIPT ? (OUI / NON)**. This is a **STOP**. Nothing about a voice, provider, key, sample or sound may be said or done before they approve the words. On approval, go to step 4; writing `story.json` is its first action.
 
 ### 4. Voice (STOP: they pick 1, 2 or 3)
 
 Write `story.json` in the workspace: copy the shape of the template's `story.json`, one beat per sentence or phrase, every beat `"style": "town"`, without the `"example"` and `"seconds"` fields. Add `"lang": "fr"` for a French script.
 
 **Ask exactly this, then STOP and wait:**
+
+Say first, in one line, which options sound like a real person: option 3 (their own voice) and option 4 (ElevenLabs) sound human; Kokoro (option 1) sounds like a robot and TikTok viewers hear it at once.
 
 CHOISIS UNE OPTION POUR LA VOIX.
 
@@ -105,11 +115,15 @@ Offer option 4 only when an ElevenLabs connector or tool is available to you; ne
 
 - **4 — ElevenLabs.** Search French voices made for short videos (`social_media`, sorted by use): good picks are "Hugo – Punchy French Creator", "Léo – Energetic & Engaging", "Anatole – Teenager-like voice". First make a 10-second sample of the hook with 2–3 voices (one take each) and let the person pick. Then **price the full narration** (an estimate before generating) and generate it **in one piece** with the model that takes audio direction (eleven_v4), the script as flowing paragraphs, numbers written as words ("vingt-trois heures cinquante-neuf"), "…" before a reveal. Download the MP3 into the workspace and run `node voice.mjs import-audio <file>`: it cuts the file in its real pauses, so every line starts on its first word and the natural rhythm stays.
 
+**Changing one line later never means a new full recording:** `node voice.mjs cut-line <n>` takes a line out of the voice and the script, `node voice.mjs replace-line <n> <file> --text "…"` puts one new recording of one line in its place (generate only that line, same voice). Line numbers shift after a cut: re-read `story.json` before the next command.
+
 **After any option, first tell the person in bold that the audio is ready** — for example `**AUDIO PRÊT — voix générée (60,8 s, 51 lignes).**` with the duration and line count. Only then go to step 5. If the person later dislikes the voice, regenerate it with another voice or another file instead of arguing.
 
 ### 5. Plan (no stop)
 
 Tell the person in 5–8 lines, then build without waiting:
+- **Beat ids:** give every beat in `story.json` a short `"id"` ("hook", "bank", "reveal-tail"…). The scene switches on `beat.id`, never on the line number, so a line can be cut or added later without breaking every shot after it.
+- **The spoiler map** (from step 3): which shots may show which clue, and the first shot where the twist may be seen. Before that shot the twist is never in the picture: show it from the narrator's eyes (a low camera at a dog's height, a hand, a shadow), off-screen, or blurred.
 - **The cast:** each main character in a few words: favourite colour (on the top — never the same colour twice in one cast), hair style and colour, build and size, one thing they wear or have drawn on the face (glasses, a cap, freckles, a moustache). Never the example's people.
 - **The places:** run `node render.mjs history` to see recent videos. Give every line a place the story asks for. Build each one, in this order:
   1. **A kit** (`kit:<kit-id>`): `node pf.mjs kits <words>` lists Polyfork's ~55 free themed kits (hospital, cafe, school, farm, campground, coast, airport, stadium, pirate cove, medieval village, little tokyo, new york city...). `node pf.mjs place <kit-id>` fetches it; `kitPlace({ kit, mode: 'room' | 'yard', seed })` builds it (api.md, "Places from kits").
@@ -123,20 +137,24 @@ Tell the person in 5–8 lines, then build without waiting:
 
 ### 6. Build and check (STOP)
 
-Write `scenes/<name>.js`. Read `look.md` (shot rules) and `api.md` (what you can call, and "Characters" for the avatars) first, and start from `scenes/example-game.js` (the game layer, shot presets, effects) and `scenes/balloons.js` for the pattern: the world is built once in `create`, and `update` has one block per line with 2–3 sub-shots cut on spoken words. Copy its helpers, never its story, cast or places. Build characters with `Pal({...})` (api.md). Point every beat's `"scene"` at your file.
+Write `scenes/<name>.js`. Read `look.md` (shot rules) and `api.md` (what you can call, and "Characters" for the avatars) first, and start from `scenes/example-game.js` (the game layer, shot presets, effects) and `scenes/balloons.js` for the pattern: the world is built once in `create`, and `update` has one block per line with 2–3 sub-shots cut on spoken words. Copy its helpers, never its story, cast or places. Build characters with `Pal({...})` (api.md). Use the ready-made props before building your own (api.md, "Ready-made props": a pet dog, a bouquet, a wanted poster, a house whose door opens onto a lit hall), and the helpers that keep the physics right: `d.hold` for anything in a hand, `c.sit(seatTop)` for sitting, `c.spin(angle)` for flips and tumbles, `d.shot('two', a, { with: b })` for two people. Point every beat's `"scene"` at your file.
 
 1. `node render.mjs check` lists the lines and their timing.
-2. `node render.mjs stills <t1,t2,...>` with 3 times per line (near the start, middle and end, in seconds of the whole video). Read `stills/sheet.jpg` yourself and fix what's wrong before showing it:
+2. `node render.mjs stills lines` renders 3 pictures per line (start, middle, end) and makes `stills/sheet-1.jpg`, `sheet-2.jpg`… (6 lines each). **Read every sheet yourself** and fix everything below before showing anything; then `node render.mjs stills lines 12-15` for the lines you changed. Every `ISSUE` line must be gone (`MOVED` too: someone standing inside furniture is pushed out every frame and the shot jitters):
+   - **the spoiler map holds:** no face, tail, name or object of the twist in any shot before its line
+   - **logic and continuity:** a door that was opened stays open, a held thing stays in the hand, people are where the last shot left them
+   - **physics:** feet on the ground or on a seat, held things in the hand (not floating), nobody through a door, wall or table, flips turn round the body's middle, anything seen through a door or window has a real room behind it (never a flat dark panel)
+   - **framing:** both people whole in a two-shot, the speaker's face visible (not the back of the head, not behind a table or a bouquet), nothing big blocking the lens, no black sky, every set has a background
    - every face readable and expressive, nothing cut off, nobody hidden behind a prop or a caption (the bottom third is for captions)
    - the thing each line talks about is in the picture, and every action it names is visible
    - a `CLIP` line means something passes through something: change the pose or move people at least 4.4 studs apart
    - nobody walks backward or on the spot, nobody stands inside a hedge, fence, wall or prop, no car touches a car or a person, nothing stands between the camera and the subject
    - **nobody is stuck:** compare stills a second apart; a falling, flying or walking character must be somewhere else in each one (look.md, "Falls, jumps, flights"). Sample 3–4 stills inside every action, not only one per line.
-3. Show the person the sheet and ask what to change. Change only what they name, then make stills for those lines again.
+3. Show the person the sheets and ask what to change. Change only what they name, then make stills for those lines again.
 
 ### 7. Render (STOP)
 
-`node render.mjs video --jobs 4` (4 pieces rendered side by side, then joined: much faster; use the number of cores, 2 on a small laptop). It refuses while any frame has a `CLIP` problem and prints `CLIP at <time> (beat N): …`: fix those and run it again. Give the person `out/video.mp4` (the full path) and ask what to change. To change one part, edit only that line's block and render again. You can't see motion or hear sound: tell them to watch and listen once.
+`node render.mjs video --jobs 4` (4 pieces rendered side by side, then joined: much faster; use the number of cores, 2 on a small laptop). It refuses while any frame has a `CLIP` problem and prints `CLIP at <time> (beat N): …`: fix those and run it again. Before you hand it over, pull 6–8 frames from `out/video.mp4` at the key moments (the hook, the turn, the reveal) and look at them: the video is what people see, not the stills. Give the person `out/video.mp4` (the full path) and ask what to change. To change one part, edit only that line's block and render again. You can't see motion or hear sound: tell them to watch and listen once.
 
 Optional live view: `node render.mjs preview` (start it in the background); the person opens the printed address and clicks to play with sound.
 
@@ -163,6 +181,8 @@ The voice routes are the ones in step 4: Kokoro TTS, Google AI Studio in the bro
 - **The camera never sits behind a prop.**
 - **Sound effects** follow look.md (Sound): one sound per thing that appears, a whoosh only on a change of place, never louder than the voice. Read `out/sfx-plan.json` after every render.
 - **Safe for kids:** no one is hurt on screen, no swearing, no real brands, games, consoles or real people on signs or in captions.
+- **Never spoil the twist on screen** before its line (spoiler map), and never let two lines contradict each other (logic pass).
+- **Nobody is placed inside furniture or walls** (`MOVED` blocks the video), and anything held goes through `d.hold`.
 - **Say what you checked.** You see stills, not motion or sound.
 
 ## Settings in story.json
@@ -174,7 +194,7 @@ The voice routes are the ones in step 4: Kokoro TTS, Google AI Studio in the bro
 - `script.md`: how to write the story (five shapes, French rules). `examples.md`: finished scripts (English).
 - `look.md`: pacing, shots, acting, characters, captions and sound.
 - `api.md`: the round avatars (`Pal`), faces, lip-sync, worlds, kits, models, light, camera, captions, the frame check.
-- `template/`: the workspace: `setup.mjs`, `voice.mjs`, `mouth.mjs`, `render.mjs`, `pf.mjs`, the engine, `lib/blocky/` (the avatars are in `lib/blocky/mii.js`), music and sound effects, textures, fonts, the example `scenes/balloons.js` + `story.json`, `install/node.sh|ps1`.
+- `template/`: the workspace: `setup.mjs`, `voice.mjs`, `mouth.mjs`, `render.mjs`, `pf.mjs`, the engine, `lib/blocky/` (the avatars in `lib/blocky/mii.js`, ready-made props in `lib/blocky/props.js`), music and sound effects, textures, fonts, the example `scenes/balloons.js` + `story.json`, `install/node.sh|ps1`.
 
 ## When something fails
 

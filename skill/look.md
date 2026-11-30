@@ -54,6 +54,26 @@ A character who doesn't move looks broken. Every visible character does at least
 - **Short lines still get cuts:** aim for about one shot a second, so a line under 1.2 s gets one shot and a longer one gets 2–3.
 - Nothing floats, slides or passes through anything unless the rule makes it.
 
+## Physics that reads right (every miss here was seen in a real video)
+- **Held things stay in the hand:** `d.hold(c, obj)` every frame; never place a prop "near" a hand by eye. Fries, biscuits, a pepper pot, flowers held at the waist, not in front of the face.
+- **Sitting** is `c.sit(seatTop)` on a real seat; **flips** are `c.spin(angle)` (they turn round the body's middle, not round the feet).
+- **Doors and openings:** someone behind a door waits inside, the door swings away from them, and there is a real lit room behind the doorway (`houseFront()`); a flat dark panel reads as walking through a texture.
+- **Nobody inside furniture or walls:** a `MOVED` line means the engine pushes them out every frame and the shot jitters (it looks like 2 frames a second). Move them to open ground.
+- **Continuity:** a door opened in one shot is still open in the next; someone who ran off is not standing in the next shot.
+- **Real things look like the real thing:** flowers have stems and petals (`bouquet()`), not coloured balls; a pet has a face, legs and a wagging tail (`dog()`).
+
+## Framing that works
+- **Two people:** `d.shot('two', a, { with: b })` keeps both whole and on the side they face. Hand-made two-shots cut someone off on a 9:16 frame almost every time.
+- **The speaker's face is always visible:** no back-of-the-head shots while someone talks, nothing between the lens and the face (a table top, a bouquet, a shoulder).
+- **No black sky, no empty background:** keep sets within about 250 studs of the world's centre; rooms are open toward +z, so the camera stands on that side.
+- **Point of view shots hide the narrator:** a low camera at the narrator's eye height (a dog under a table, between the table legs) tells the story without showing who it is.
+- **Night:** `grade(..., { look: 'night', amount: 0.55 })`; the full amount turns faces purple.
+
+## The reveal
+- Before the twist line, the twist is never in the picture: no face, tail, paw, collar or big name. Show the narrator's view, an empty doorway, dust running off.
+- The twist appears **on the word that reveals it** ("Et il remue… la queue": the face comes out of the kennel on "remue", the tail on "queue"), never one shot earlier.
+- Clues may be on screen if they are small (a name in small print under a blurred photo), never as the title of a sign.
+
 ## Captions
 - **One or two words at a time,** lowercase, low in the frame (66 % of the height), white with a dark edge.
 - **Key words in yellow:** the rule's thing every time it's said, names, numbers, the peak word of a line. List them in `story.json` under `keys`.

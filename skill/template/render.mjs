@@ -1,6 +1,7 @@
 // node render.mjs check                 list beats, styles and timing
 // node render.mjs stills                one picture per beat (middle of each) + stills/sheet.jpg
 // node render.mjs stills 1.5,4,9        pictures at those seconds of the whole video
+// node render.mjs stills lines [12-20]   the review: 3 pictures per line (start, middle, end), sheets of 18 (stills/sheet-1.jpg...)
 // node render.mjs video                 out/video.mp4 with the full soundtrack (voice + a score + SFX + beds, made in code by
 //                                        audio/soundtrack.mjs; story.sound sets it up). SFX are always in; music can be off
 //                                        (sound.music: false) or a track the person owns (story.music).
@@ -92,8 +93,10 @@ if (cmd === 'preview') {
     const dir = path.join(ROOT, 'stills')
     fs.rmSync(dir, { recursive: true, force: true })
     fs.mkdirSync(dir, { recursive: true })
-    const custom = process.argv[3]
-    const shots = custom
+    const custom = process.argv[3], review = custom === 'lines', range = review && process.argv[4] ? process.argv[4].split('-').map(Number) : null
+    const shots = review
+      ? BEATS.filter((b) => !range || (b.index + 1 >= range[0] && b.index + 1 <= (range[1] ?? range[0]))).flatMap((b) => [0.15, 0.55, 0.9].map((f, j) => ({ t: b.start + b.dur * f, name: `l${String(b.index + 1).padStart(2, '0')}-${'abc'[j]}.jpg` })))
+      : custom
       ? custom.split(',').map(Number).map((t) => ({ t, name: `t${t.toFixed(2).padStart(6, '0')}.jpg` }))
       : BEATS.map((b) => ({ t: b.start + b.dur * 0.6, name: `beat${String(b.index + 1).padStart(2, '0')}.jpg` }))
     for (const s of shots) {
@@ -102,7 +105,12 @@ if (cmd === 'preview') {
       console.log(`stills/${s.name}`)
     }
     // always one sheet of every still (the app shows stills/sheet.jpg), for beat stills and custom times alike
-    if (hasFfmpeg()) {
+    if (hasFfmpeg() && review) {   // sheets small enough to read: 18 pictures (6 lines) each, in story order
+      for (let k = 0; k * 18 < shots.length; k++) { const part = shots.slice(k * 18, k * 18 + 18), list = path.join(dir, `sheet-${k + 1}.txt`)
+        fs.writeFileSync(list, part.map((x) => `file '${path.join(dir, x.name).replace(/\\/g, '/')}'\nduration 1\n`).join(''))
+        spawnSync(FF, ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-vf', `scale=320:-1,tile=9x2:padding=6:color=black`, '-frames:v', '1', path.join(dir, `sheet-${k + 1}.jpg`)]); fs.rmSync(list)
+        console.log(`stills/sheet-${k + 1}.jpg  (lines ${part[0].name.slice(1, 3)}-${part[part.length - 1].name.slice(1, 3)})`) }
+    } else if (hasFfmpeg()) {
       const cols = Math.min(shots.length, 6), rows = Math.ceil(shots.length / cols)
       spawnSync(FF, ['-v', 'error', '-y', '-pattern_type', 'glob', '-framerate', '1', '-i', path.join(dir, custom ? 't*.jpg' : 'beat*.jpg'), '-vf', `scale=320:-1,tile=${cols}x${rows}:padding=6:color=black`, '-frames:v', '1', path.join(dir, 'sheet.jpg')])
       console.log('stills/sheet.jpg  (all stills on one picture)')
@@ -114,7 +122,7 @@ if (cmd === 'preview') {
     const silent = process.argv.includes('--silent')
     const until = opt('--until') ? Math.min(DUR, Number(opt('--until'))) : DUR
     // a piece of a --jobs render: picture only, from --from to --until, with its sound events and frame problems
-    const pieceOut = opt('--piece'), from = pieceOut ? Number(opt('--from') ?? 0) : 0, jobs = pieceOut ? 1 : Math.max(1, Number(opt('--jobs') ?? 1))
+    const pieceOut = opt('--piece'), from = pieceOut ? Number(opt('--from') ?? 0) : 0, jobs = pieceOut ? 1 : Math.max(1, Number(opt('--jobs') ?? Math.min(4, (await import('node:os')).cpus().length)))   // pieces side by side by default
     const voice = !silent && fs.existsSync(path.join(ROOT, 'voice/voice.mp3')) ? path.join(ROOT, 'voice/voice.mp3') : null
     const music = !silent && story.music && fs.existsSync(path.resolve(ROOT, story.music)) ? path.resolve(ROOT, story.music) : null
     // 1. the sound under the picture: the soundtrack made in code (voice + score or the person's music), or the voice and music as they are

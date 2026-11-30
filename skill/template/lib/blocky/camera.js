@@ -41,6 +41,8 @@ let CMP = null
  * for a sharp frame (wides, inserts, signs). Tone mapping and exposure come from the renderer as usual.
  */
 export function renderShot(renderer, scene, camera, { dof = null, blur = 0.01, aperture = 0.0014 } = {}) {
+  scene.userData.followers ??= (() => { const f = []; scene.traverse((o) => { if (o.userData.followCam) f.push(o) }); return f })()
+  for (const o of scene.userData.followers) { o.parent?.updateMatrixWorld(true); const v = camera.position.clone(); o.parent?.worldToLocal(v); o.position.x = v.x; o.position.z = v.z }   // the sky goes wherever the camera goes: no black sky over a far set
   if (!scene.userData.sheen) { scene.userData.sheen = true; const pm = new T.PMREMGenerator(renderer), sky = globalThis.FK_SKY; let photo = false; scene.traverse((o) => { if (o.userData.photoSky) photo = true }); scene.environment = photo && sky ? pm.fromEquirectangular(sky).texture : pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = photo ? 0.3 : 0; if (photo && sky) { scene.background = sky; scene.backgroundIntensity = 0.85; scene.traverse((o) => { if (o.userData.skyDome) o.visible = false }) } pm.dispose() } /* by day the photo sky's light fills the shadows (matte surfaces: soft fill, no mirror reflections) */ // soft reflections: plastic looks moulded, not painted
   if (dof == null) { renderer.render(scene, camera); return }
   const size = renderer.getDrawingBufferSize(new T.Vector2())

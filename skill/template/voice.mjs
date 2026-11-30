@@ -387,8 +387,8 @@ async function importVoice() {
  * The natural pauses stay as they are: the file is cut only in its silences, choosing the cuts whose line lengths best
  * match the text (a dynamic programme over every pause), so each line starts on its real first word.
  */
-async function importAudio() {
-  const file = args[0] && !args[0].startsWith('--') ? path.resolve(args[0]) : null
+async function importAudio(fileArg) {
+  const file = fileArg ?? (args[0] && !args[0].startsWith('--') ? path.resolve(args[0]) : null)
   if (!file || !fs.existsSync(file)) die('NO_FILE: give the WAV or MP3 to fit to the script: node voice.mjs import-audio <file>')
   const story = readStory(), vdir = path.join(PROJECT, 'voice'), cache = path.join(vdir, 'cache'), r3 = (v) => Math.round(v * 1000) / 1000
   fs.mkdirSync(cache, { recursive: true })
@@ -422,6 +422,7 @@ async function importAudio() {
   const lines = []
   for (let i = 0; i < n; i++) { const s0 = cs(cuts[i]), e0 = ce(cuts[i + 1]), words = spreadWords(texts[i], e0 - s0).map(([wd, ws, we]) => ({ word: wd, start: r3(s0 + ws), end: r3(s0 + we) }))
     lines.push({ index: i, text: texts[i], start: r3(s0), end: r3(e0), words }) }
+  const src = path.join(vdir, 'source.wav'); if (path.resolve(file) !== src) await ffmpeg('-i', file, '-ar', '44100', '-ac', '1', '-c:a', 'pcm_s16le', src)   // kept, so one line can be cut or replaced later
   const out = path.join(vdir, 'voice.mp3'); fs.rmSync(out, { force: true })
   await ffmpeg('-i', file, '-af', 'apad=pad_dur=0.6', '-ar', '44100', '-ac', '1', '-c:a', 'libmp3lame', '-q:a', '2', out)
   const total = x.length / SR + 0.6
@@ -459,8 +460,38 @@ async function importLines() {
   console.log(`Done: voice/voice.mp3 (${t.toFixed(1)}s), voice/timing.json (${lines.length} lines) and voice/mouth.json from ${files.length} line files.`)
 }
 
+/** Line numbers start at 1, like the script the person reads. */
+function lineAt(n) {
+  const tm = JSON.parse(fs.readFileSync(path.join(PROJECT, 'voice', 'timing.json'), 'utf8')), L = tm.lines, i = Number(n) - 1
+  if (!(i >= 0 && i < L.length)) die(`LINE: give a line number from 1 to ${L.length}.`)
+  if (!fs.existsSync(path.join(PROJECT, 'voice', 'source.wav'))) die('NO_SOURCE: import the narration with import-audio first (it keeps voice/source.wav).')
+  return { L, i, from: i ? (L[i - 1].end + L[i].start) / 2 : 0, to: i + 1 < L.length ? (L[i].end + L[i + 1].start) / 2 : null }
+}
+/** cut-line <n>: take a line out of the voice and the script, keep every other word as it was recorded. */
+async function cutLine() {
+  const { i, from, to } = lineAt(args[0]), vdir = path.join(PROJECT, 'voice'), src = path.join(vdir, 'source.wav'), tmp = path.join(vdir, 'cache', 'cut.wav')
+  fs.mkdirSync(path.join(vdir, 'cache'), { recursive: true })
+  await ffmpeg('-i', src, '-af', to == null ? `atrim=0:${from}` : `aselect='not(between(t,${from},${to}))',asetpts=N/SR/TB`, tmp)
+  const story = readStory(), gone = story.beats.splice(i, 1)[0]; fs.writeFileSync(path.join(PROJECT, 'story.json'), JSON.stringify(story, null, 1))
+  console.log(`Cut line ${i + 1}: "${gone.line}". story.json has ${story.beats.length} lines now: update "places" line numbers, and the scene if it counts lines (switch on beat ids instead).`)
+  fs.copyFileSync(tmp, src); await importAudio(src)
+}
+/** replace-line <n> <file> [--text "new words"]: one new recording of one line, put in its place. */
+async function replaceLine() {
+  const { i, from, to } = lineAt(args[0]), file = args[1] && path.resolve(args[1]); if (!file || !fs.existsSync(file)) die('NO_FILE: node voice.mjs replace-line <n> <new recording of that line>')
+  const vdir = path.join(PROJECT, 'voice'), src = path.join(vdir, 'source.wav'), c = path.join(vdir, 'cache'); fs.mkdirSync(c, { recursive: true })
+  const a = path.join(c, 'a.wav'), m = path.join(c, 'm.wav'), b = path.join(c, 'b.wav'), out = path.join(c, 'spliced.wav')
+  const gapA = 0.18, gapB = 0.18
+  await ffmpeg('-i', src, '-af', `atrim=0:${from},apad=pad_dur=${gapA}`, a)
+  await ffmpeg('-i', file, '-af', TRIM, '-ar', '44100', '-ac', '1', '-c:a', 'pcm_s16le', m)
+  if (to != null) await ffmpeg('-i', src, '-af', `atrim=start=${to},asetpts=PTS-STARTPTS`, b)
+  await ffmpeg('-i', a, '-i', m, ...(to != null ? ['-i', b] : []), '-filter_complex', to != null ? `[0][1]concat=n=2:v=0:a=1[x];aevalsrc=0:d=${gapB}[s];[x][s][2]concat=n=3:v=0:a=1` : '[0][1]concat=n=2:v=0:a=1', out)
+  const text = opt('--text'); if (text) { const story = readStory(); story.beats[i].line = text; fs.writeFileSync(path.join(PROJECT, 'story.json'), JSON.stringify(story, null, 1)) }
+  fs.copyFileSync(out, src); await importAudio(src); console.log(`Replaced line ${i + 1}${text ? ` with "${text}"` : ''}.`)
+}
+
 loadEnv()
 const cmd = process.argv[2]
-const run = { check, voices, sample, make, chunks, import: importVoice, 'import-audio': importAudio, 'import-google': importAudio, 'import-lines': importLines }[cmd]
-if (!run) die('Usage (in the workspace): node voice.mjs check | voices | sample --text "..." | make [--provider saydi|fish|elevenlabs] [--voice id] [--pause 0.15] [--speed 1.0] | chunks | import [folder] | import-audio <file.wav|mp3> | import-lines [folder]')
+const run = { check, voices, sample, make, chunks, import: importVoice, 'import-audio': () => importAudio(), 'import-google': () => importAudio(), 'import-lines': importLines, 'cut-line': cutLine, 'replace-line': replaceLine }[cmd]
+if (!run) die('Usage (in the workspace): node voice.mjs check | voices | sample --text "..." | make [--provider saydi|fish|elevenlabs] [--voice id] [--pause 0.15] [--speed 1.0] | chunks | import [folder] | import-audio <file.wav|mp3> | import-lines [folder] | cut-line <n> | replace-line <n> <file> [--text "..."]')
 await run()
