@@ -119,6 +119,7 @@ After the render, read `out/sfx-plan.json` (every sound with its time and reason
 - **A label over a head** (a button, a number, a name): a `sign()` parented above the head, turned to the camera.
 - **A world with one colour rule** (everything grey until painted): recolour the town's materials once in `create`, and change single meshes when the story paints them.
 - **Animals and creatures** (a dog, a mouse, a robot, a giant): build from rounded shapes (spheres, capsules) with a face, legs that swing, and a size the story needs. A monster is shown as a shape, a shadow or an eye, never hurting anyone.
+- **Smooth camera:** every camera move goes through `d.move` (eased start and end) or a `d.shot` preset. Never animate `d.cam` positions by hand with `t`, never let a shot follow a character's hop or walk bob, keep shakes short (impacts only). Check a moving shot in the preview before the full render: a jolt at the start of a move or a frame that jumps mid-shot is a bug.
 - **Tall or strange ways to move** (stilts, ziplines, rope bridges, riding a creature): mark the rider `airborne` and move the prop with them.
 - **Effects from simple shapes:** a puff of smoke (white balls that grow and fade), paint splats (flat coloured discs), a person dissolving (small cubes flying up while they shrink), a white-out (fog near 0 with a white colour).
 - **Inside places with their own mood:** a warm living room, a red diner, a dark purple library. Change the light and fog per shot.

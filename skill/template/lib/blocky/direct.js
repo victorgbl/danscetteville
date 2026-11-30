@@ -91,7 +91,7 @@ export function direct(env, cast) {
     /** Seconds since the current sub-shot started (set by cut). */
     u: raw, n: 0, t0: 0,
     /** Show a character at x, y, z, turned ry degrees (0 = facing the camera side, +z), with a face. */
-    show(c, x, y, z, ry = 0, face = 'neutral') { c.root.visible = true; c.root.position.set(x, y, z); c.root.rotation.y = D(ry); c.setFace(face); return c },
+    show(c, x, y, z, ry = 0, face = 'neutral') { c.root.visible = true; c.root.position.set(x, y, z); c._groundY = y; c.root.rotation.y = D(ry); c.setFace(face); return c },
     /**
      * Walk: show a character at x, y, z at the start of this sub-shot, turned ry degrees, and move them the way they face
      * at `speed` studs a second (2.4 walk, 5 run), legs in step. Use this for anyone walking; c.walk() alone walks on the spot.
@@ -101,7 +101,23 @@ export function direct(env, cast) {
     /** Place the camera, never behind a wall or prop: if one sits between camera and subject, it swings round or pulls in
      * (game.js camClear). d.camFree(...) takes the camera exactly where you put it (a deliberate shot through something). */
     camFree(pos, look, fov = 44, dof) { d.free = true; d.cam(pos, look, fov, dof); d.free = false },
-    cam(pos, look, fov = 44, dof) { if (!d.free && env.scene) pos = camClear(env.scene, pos, look); if (dof === undefined) { const dd = Math.hypot(pos[0] - look[0], pos[1] - look[1], pos[2] - look[2]); dof = dd < 20 ? dd : null } /* close shots get a soft background by default; pass null for a sharp frame */ camera.fov = fov; camera.near = 0.1; camera.far = 900; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...look); state.dof = dof; state.look = look },
+    cam(pos, look, fov = 44, dof) {
+      if (!d.free && env.scene) {   // keep the lens out of walls and props, decided ONCE per sub-shot (a per-frame decision makes a moving camera jump)
+        const key = `${index}:${d.n}:${look.map((v) => Math.round(v / 4)).join(',')}`, fix = (state.camFix ??= {}), L = new T.Vector3(...look)   // one decision per sub-shot and per set-up
+        if (!(key in fix)) { const c0 = camClear(env.scene, pos, look), o0 = new T.Vector3(...pos).sub(L), o1 = new T.Vector3(...c0).sub(L); fix[key] = { da: Math.atan2(o1.x, o1.z) - Math.atan2(o0.x, o0.z), up: o1.y - o0.y, k: Math.hypot(o1.x, o1.z) / (Math.hypot(o0.x, o0.z) || 1) } }
+        const f = fix[key], o = new T.Vector3(...pos).sub(L), r = Math.hypot(o.x, o.z) * f.k, a = Math.atan2(o.x, o.z) + f.da
+        pos = [L.x + Math.sin(a) * r, L.y + o.y + f.up, L.z + Math.cos(a) * r]
+      }
+      if (dof === undefined) { const dd = Math.hypot(pos[0] - look[0], pos[1] - look[1], pos[2] - look[2]); dof = dd < 20 ? dd : null } /* close shots get a soft background by default; pass null for a sharp frame */ camera.fov = fov; camera.near = 0.1; camera.far = 900; camera.updateProjectionMatrix(); camera.position.set(...pos); camera.lookAt(...look); state.dof = dof; state.look = look },
+    /**
+     * A smooth camera move over the sub-shot: from [pos, look] to [pos, look] in `dur` seconds, easing in and out (no
+     * sudden start or stop), then holding. d.move([p0, l0], [p1, l1], { fov, dur = 1.6, dof }). Use it for push-ins,
+     * pull-backs, pans and crane moves instead of moving the camera by hand.
+     */
+    move(from, to, { fov = 44, dur = 1.6, dof } = {}) {
+      const k = cl(d.u / dur), e = k * k * k * (k * (6 * k - 15) + 10), lerp = (a, b) => a.map((v, i) => v + (b[i] - v) * e)
+      d.cam(lerp(from[0], to[0]), lerp(from[1], to[1]), fov, dof)
+    },
     /**
      * Walk to a spot AROUND obstacles (game.js navPath: walls, props, cars, houses): from [x, z] to [x, z] at floor y,
      * starting `delay` seconds into the sub-shot, at `speed` (2.4 walk, 5 run). Turns at the corners, legs in step with
@@ -200,7 +216,7 @@ export function direct(env, cast) {
      * low: camera height offset in studs (negative = low angle).
      */
     closeUp(c, { side = 0, tight = 1, low = 0, lens = 39 } = {}) {
-      const s = c.root.scale.x, p = c.root.position, a = c.root.rotation.y + D(side), dist = 7.8 * s * tight, fy = p.y + 4.6 * s   // the round head: face centre 4.6 up, top of the hair about 5.8
+      const s = c.root.scale.x, p0 = c.root.position, p = { x: p0.x, y: c._groundY ?? p0.y, z: p0.z }, a = c.root.rotation.y + D(side), dist = 7.8 * s * tight, fy = p.y + 4.6 * s   // the round head: face centre 4.6 up, top of the hair about 5.8
       d.cam([p.x + Math.sin(a) * dist, fy + 0.15 * s + low, p.z + Math.cos(a) * dist], [p.x, fy - 0.5 * s * tight, p.z], lens, dist)
     },
     /** When a word of this line is spoken (seconds into the line). at('the', 2) = the second "the". Unknown word: never. */
@@ -241,7 +257,7 @@ export function direct(env, cast) {
      * side: degrees around them (0 = from the front, the way they face). dof is set for a soft background.
      */
     shot(kind, c, { side = 0, at: other, with: pal, lens } = {}) {
-      const s = c.root.scale.x, p = c.root.position, a = c.root.rotation.y + D(side), head = p.y + 4.6 * s
+      const s = c.root.scale.x, p0 = c.root.position, p = { x: p0.x, y: c._groundY ?? p0.y, z: p0.z }, a = c.root.rotation.y + D(side), head = p.y + 4.6 * s   // the ground height they were shown at: a hop or a laugh never shakes the frame
       const around = (dist, h, lookY, fov) => d.cam([p.x + Math.sin(a) * dist, h, p.z + Math.cos(a) * dist], [p.x, lookY, p.z], lens ?? fov, dist)
       if (kind === 'face') return d.closeUp(c, { side, tight: 0.95 })
       if (kind === 'medium') return around(11 * s, head - 0.2 * s, head - 1.1 * s, 42)
@@ -251,7 +267,7 @@ export function direct(env, cast) {
       if (kind === 'ots' && other) { const q = other.root.position, qs = other.root.scale.x, dx = p.x - q.x, dz = p.z - q.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L
         return d.cam([p.x + ux * 3.2 * s - uz * 1.4 * s, head + 0.4 * s, p.z + uz * 3.2 * s + ux * 1.4 * s], [q.x, q.y + 4.3 * qs, q.z], lens ?? 42, L + 3.2 * s) }
       if (kind === 'two' && pal) {   // both whole and centred, the camera on the side they face (or +z when they face each other)
-        const q = pal.root.position, qs = pal.root.scale.x, mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, sep = Math.hypot(p.x - q.x, p.z - q.z), dist = Math.max(9 * Math.max(s, qs), sep * 2.8 + 3) - (lens ? 0 : 0)
+        const q0 = pal.root.position, q = { x: q0.x, y: pal._groundY ?? q0.y, z: q0.z }, qs = pal.root.scale.x, mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, sep = Math.hypot(p.x - q.x, p.z - q.z), dist = Math.max(9 * Math.max(s, qs), sep * 2.8 + 3) - (lens ? 0 : 0)
         let nx = -(q.z - p.z) / (sep || 1), nz = (q.x - p.x) / (sep || 1); const fx = Math.sin(c.root.rotation.y) + Math.sin(pal.root.rotation.y), fz = Math.cos(c.root.rotation.y) + Math.cos(pal.root.rotation.y)
         if (nx * fx + nz * fz < -0.05 || (Math.abs(nx * fx + nz * fz) <= 0.05 && nz < 0)) { nx = -nx; nz = -nz }
         const a2 = Math.atan2(nx, nz) + D(side), hy = Math.max(p.y + 4.5 * s, q.y + 4.5 * qs)
@@ -284,7 +300,7 @@ export function direct(env, cast) {
       { const on = cast.filter((c) => c.root.visible && !c.airborne && !c.touching && !c.riding && !c.standOn)   // crowd push-apart: bodies that overlap step aside
         for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) { const A = on[i].root.position, B = on[j].root.position, need = 2.3 * (on[i].root.scale.x + on[j].root.scale.x) / 2, dx = B.x - A.x, dz = B.z - A.z, dd = Math.hypot(dx, dz)
           if (dd < need && Math.abs(A.y - B.y) < 2) { const push = (need - dd) / 2, ux = dd ? dx / dd : 1, uz = dd ? dz / dd : 0; A.x -= ux * push; A.z -= uz * push; B.x += ux * push; B.z += uz * push } } }
-      for (const [s0, st, du] of state.shakes) { const a = t - s0; if (a >= 0 && a < du) { const k = st * (1 - a / du); camera.position.x += Math.sin(a * 83) * k; camera.position.y += Math.sin(a * 97 + 1) * k * 0.7; camera.position.z += Math.sin(a * 71 + 2) * k * 0.5 } }
+      for (const [s0, st, du] of state.shakes) { const a = t - s0; if (a >= 0 && a < du) { const k = st * Math.pow(1 - a / du, 2); camera.position.x += Math.sin(a * 38) * k; camera.position.y += Math.sin(a * 45 + 1) * k * 0.7; camera.position.z += Math.sin(a * 31 + 2) * k * 0.5 } }
       if (env.scene) for (const c of cast) { if (!c.root.visible || c.airborne || c.touching || c.riding) continue
         const p = c.root.position, [nx, nz] = clearSpot(env.scene, p.x, p.y, p.z, c.root.scale.x, c.root.rotation.y)
         if (Math.abs(nx - p.x) + Math.abs(nz - p.z) > 0.01) { if (!/^npc/.test(c.name)) state.framing.push(`MOVED: ${c.name} stands inside a prop at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}); the engine pushes them out every frame and the shot jitters: put them on open ground near (${nx.toFixed(1)}, ${nz.toFixed(1)})`); p.x = nx; p.z = nz; const k = `moved:${c.name}:${index}`; if (!(state.movedLog ??= {})[k] && !/^npc/.test(c.name)) { state.movedLog[k] = 1; console.log(`MOVED: ${c.name} was inside a prop in line ${index + 1}; moved to a clear spot (${nx.toFixed(1)}, ${nz.toFixed(1)})`) } } } log.push({ kind: 'shot', key: `shot:${index}:${d.n}`, at: lineStart + d.t0, cam: [camera.position.x, camera.position.y, camera.position.z] }); state.issues = state.framing.concat(report(cast.filter((c) => c.root.visible && !c.airborne && !c.standOn), floorY)).concat(vehicleClips(env.scene, cast, camera), propClips(env.scene, cast, camera), onTheSpot(cast, t, `${index}:${d.n}`)); window.FK_ISSUES = state.issues /* every issue (bodies, props, vehicles, walking on the spot, framing) blocks the video */ },

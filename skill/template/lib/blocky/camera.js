@@ -27,7 +27,7 @@ export function faceCam(camera, C, { fill = 0.55, fov = LENS.cu, height = -0.35,
   return dist
 }
 
-const n3 = (t, a, b, c) => (Math.sin(t * a) + 0.6 * Math.sin(t * b + 1.3) + 0.35 * Math.sin(t * c + 2.1)) / 1.95
+const n3 = (t, a, b, c) => (Math.sin(t * a * 0.3) + 0.6 * Math.sin(t * b * 0.3 + 1.3) + 0.35 * Math.sin(t * c * 0.3 + 2.1)) / 1.95   // a handheld drift (about 1.5–3.5 Hz), not a vibration: fast sines at 30 fps alias into jitter
 /** Screen shake: call after the camera is placed and aimed. amt 1 = a run, 2-3 = an impact (let it decay with the shot time). */
 export function shake(camera, t, amt = 1) {
   camera.rotateX(D(0.7 * amt * n3(t, 31, 47, 73))); camera.rotateY(D(0.7 * amt * n3(t, 37, 53, 61))); camera.rotateZ(D(0.35 * amt * n3(t, 29, 43, 67)))
