@@ -80,7 +80,7 @@ For props: `box(parent, w, h, d, color, x, y, z)` makes a block; `sign(text, w, 
 ## Characters (the round "Pal" avatars)
 `Pal({ name, skin, top, pants, hair, face, build, scale, seed })` returns a character (`Classic(...)` is the same function, kept so old scenes still run). Add `c.root` to the scene.
 
-The look: a big soft head with full cheeks and a drawn face (white eyes with a coloured iris and a highlight, brows, coloured lips) plus a small nose in relief, voluminous smooth hair, a short rounded body in one strong favourite colour, short arms with ball hands, long thin legs with round shoes. Feet at y 0, hips at 1.95, the face centred about 4.5 up, the mouth at about 4.05, the top of the hair at about 5.7 (× scale).
+The look: a big soft head with full cheeks and a drawn face (white eyes with a coloured iris and a highlight, brows, coloured lips) plus a small nose in relief, voluminous smooth hair, a short rounded body in one strong favourite colour, short arms with ball hands and a thumb (raise an arm forward, `armR: [92, 18]`, for a thumbs-up), long thin legs with round shoes. Feet at y 0, hips at 1.95, the face centred about 4.5 up, the mouth at about 4.05, the top of the hair at about 5.7 (× scale).
 
 - `skin`: a colour. Natural tones read best: `'#fbe0c8'`, `'#f2c9a0'`, `'#e8b88e'`, `'#d9a77c'`, `'#c08a5e'`, `'#a06e48'`, `'#7f5236'`, `'#5e3c28'`.
 - `top`: `{ kind, color, inner?, ... }`. **One strong colour per character** (red, orange, yellow, lime, green, teal, sky, blue, navy, purple, pink, brown, white, black). Kinds: `tee`, `hoodie`, `jacket`, `zip`, `plaid`, `suit` (`tie: colour`), `denim` (`stripes: true` for a striped shirt under it), `vest`, `uniform` (collar, badge), `letter` (`text: 'E'`; `ink`, `box`), `stripes` (`inner` = the stripe colour). Any top takes `crop: true` and `sleeve: 0..1`.
@@ -116,7 +116,7 @@ On a character `c`:
 ## Ready-made props
 `import { dog, dogPose, bouquet, wantedPoster, houseFront } from '../lib/blocky/index.js'`
 - `dog({ fur, light, ears, collar })` → a round pet dog facing +z (head about 2.4 up); every frame `dogPose(dog, globalT, { run, wag, face: 'happy' | 'shock' | 'sad' | 'neutral', sniff, scratch })`.
-- `bouquet(colours?)` → real flowers in a paper cone; hold it low: `d.hold(c, b, { at: [0.2, -1.05, 0.45] })` with the arms at 8 degrees.
+- `bouquet(colours?)` → real flowers in a paper cone with a ribbon (stems stay inside the paper); hold it low: `d.hold(c, b, { at: [0.2, -1.05, 0.45] })` with the arms at 8 degrees.
 - `wantedPoster({ title, lines, small, blob })` → a 2.4 × 3 poster with a blurred photo; a name the twist depends on goes in `small`.
 - `houseFront({ wall, roof, doorColor, hall })` → `{ root, door, hallLight }`: a house whose door (`door.rotation.y = -t * Math.PI / 2`) opens onto a lit hall; someone waiting inside stands at z -6.9, in the doorway at -6.2.
 

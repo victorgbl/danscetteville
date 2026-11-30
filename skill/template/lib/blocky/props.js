@@ -44,13 +44,18 @@ export function dogPose(dg, t, { run = 0, wag = 0, face = 'happy', sniff = 0, sc
  * Hold it low (d.hold(c, b, { at: [0.2, -1.05, 0.45] }) with the arms at 8 degrees) so the face stays above the flowers. */
 export function bouquet(cols = ['#ff5fb0', '#e83a3a', '#ffd21f', '#8a5bd6', '#ffffff', '#f07a1a', '#ff7fb0']) {
   const g = new T.Group(); g.userData.carried = true
+  // the paper cone: tip at y -0.15, mouth (radius 0.55) at y 1.25. Everything below the mouth stays inside it.
   const paper = new T.Mesh(new T.ConeGeometry(0.55, 1.4, 20, 1, true), soft('#f6efe0')); paper.material.side = T.DoubleSide; paper.rotation.x = Math.PI; paper.position.y = 0.55; g.add(paper)
-  ball(g, 0.12, '#e83a3a', 0, 0.35, 0.36, 1.6, 0.6, 0.6)
+  const inCone = (y) => 0.55 * (y + 0.15) / 1.4
+  const rb = new T.Mesh(new T.TorusGeometry(inCone(0.45) + 0.02, 0.035, 10, 32), soft('#e83a3a')); rb.rotation.x = Math.PI / 2; rb.position.y = 0.45; g.add(rb) // a ribbon round the paper
+  for (const sd of [-1, 1]) ball(g, 0.07, '#e83a3a', sd * 0.08, 0.45, inCone(0.45) + 0.05, 1.3, 0.8, 0.5)
+  const base = new T.Vector3(0, 0.45, 0), up = new T.Vector3(0, 1, 0)
   for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, r = i ? 0.32 : 0, h = 1.6 + (i % 3) * 0.18, f = new T.Group(); f.position.set(Math.cos(a) * r, h, Math.sin(a) * r * 0.6); f.rotation.set(-0.35 + Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.35); g.add(f)
-    const st = tube(g, 0.03, h - 0.4, '#3d8b3d', Math.cos(a) * r * 0.5, 0.4 + (h - 0.4) / 2, Math.sin(a) * r * 0.3); st.rotation.copy(f.rotation)
+    // the stem runs from inside the cone (near its axis) straight to the flower head, so it never pokes through the paper
+    const dir = f.position.clone().sub(base), len = dir.length(), st = tube(g, 0.03, len, '#3d8b3d', 0, 0, 0); st.position.copy(base).addScaledVector(dir, 0.5); st.quaternion.setFromUnitVectors(up, dir.normalize())
     for (let p = 0; p < 5; p++) { const b = p * (Math.PI * 2 / 5), pe = ball(f, 0.13, cols[i % cols.length], Math.cos(b) * 0.16, 0, Math.sin(b) * 0.16, 1.25, 0.35, 0.8); pe.rotation.y = -b }
     ball(f, 0.08, i % 2 ? '#ffd21f' : '#7a4a2a', 0, 0.04, 0, 1, 0.6, 1)
-    const lf = ball(g, 0.12, '#4caf50', Math.cos(a) * r * 0.7, 1.15, Math.sin(a) * r * 0.5, 0.5, 1.4, 0.25); lf.rotation.z = Math.cos(a) * 0.8 }
+    const lf = ball(g, 0.12, '#4caf50', Math.cos(a) * Math.min(r * 0.7, inCone(1.15) - 0.1), 1.15, Math.sin(a) * r * 0.5, 0.5, 1.4, 0.25); lf.rotation.z = Math.cos(a) * 0.8 }
   return flat(g)
 }
 

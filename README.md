@@ -27,7 +27,7 @@ Ce skill pour agent IA écrit l'histoire « Dans cette ville, à chaque fois que
 
 - **Tête ronde et visage dessiné** : yeux blancs avec iris coloré et reflet, sourcils, petit nez, lèvres colorées. Une cinquantaine d'expressions (`happy`, `laugh`, `cry`, `love`, `star`, `cool`, `shock`, `angry`, `shy`…), clignement automatique, lip-sync sur la narration.
 - **Cheveux lisses façon « casque »** : `short`, `swept`, `messy`, `spiky`, `buzz`, `bob`, `long`, `bun`, `ponytail`, `pigtails`, `afro`, `curly`, `mohawk`, `balding`.
-- **Proportions façon party-game** : grosse tête aux joues pleines avec un petit nez en relief, torse court et arrondi dans une couleur préférée bien franche, bras courts, mains en boule, longues jambes fines, chaussures rondes. Silhouettes `slim` / `normal` / `round`, enfants et adultes.
+- **Proportions façon party-game** : grosse tête aux joues pleines avec un petit nez en relief, torse court et arrondi dans une couleur préférée bien franche, bras courts, mains en boule avec un pouce (pouce levé possible), longues jambes fines, chaussures rondes. Silhouettes `slim` / `normal` / `round`, enfants et adultes.
 - **Accessoires** : lunettes, lunettes de soleil, moustache, barbe, taches de rousseur (dessinées sur le visage) ; casquette, bonnet, chapeau de fête, couronne, oreilles de chat, sac à dos, cape, animal sur l'épaule, ballon, baguette magique…
 - **Figurants générés** : `someone(seed)` crée un habitant unique (peau, couleur, coiffure, visage, tenue) à partir d'un nombre.
 

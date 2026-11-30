@@ -462,6 +462,8 @@ export function Pal(o = {}) {
     const arm = new T.Mesh(ag, vinyl({ map: armTex, roughness: 0.68, clearcoat: 0.08 })); arm.position.y = -0.46; arm.castShadow = true; gp.add(arm); parts['arm' + s] = arm
     const shoulderCap = new T.Mesh(cap, vinyl({ color: top.kind === 'vest' ? (top.inner ?? '#f4f4f4') : top.color ?? '#3d6fd6', roughness: 0.68 })); shoulderCap.castShadow = true; gp.add(shoulderCap)
     const hand = new T.Mesh(new T.SphereGeometry(0.2, 24, 16), skinMat); hand.position.y = -1.03; hand.castShadow = true; gp.add(hand); parts['hand' + s] = hand
+    // a thumb on the front of the fist: it points forward with the arm down and straight up when the arm is raised forward (a thumbs-up)
+    const thumb = new T.Mesh(new T.CapsuleGeometry(0.075, 0.12, 6, 14), skinMat); thumb.position.set((s === 'L' ? -1 : 1) * 0.06, 0.03, 0.16); thumb.rotation.x = Math.PI / 2 - 0.3; thumb.castShadow = true; hand.add(thumb); parts['thumb' + s] = thumb
   }
   // neck and head
   const neck = new T.Group(); neck.position.y = NECK * TK - 0.05; body.add(neck)
