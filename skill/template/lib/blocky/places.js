@@ -214,12 +214,13 @@ export function daylight(root, TH) {
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const photo = globalThis.FK_SKY && !TH.lit; const m = new T.Mesh(new T.SphereGeometry(400, 48, 32), new T.MeshBasicMaterial({ map: t, side: T.BackSide, fog: false })); m.userData.followCam = true; m.userData.tex = 'none'; if (photo) { m.userData.skyDome = true; root.userData.photoSky = true } m.position.y = -60; m.userData.tex = 'none'; return m })(); root.add(dome)
   const glow = new T.Mesh(new T.CircleGeometry(60, 32), new T.MeshBasicMaterial({ map: tex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,252,235,0.95)'); gr.addColorStop(0.12, 'rgba(255,250,230,0.6)'); gr.addColorStop(1, 'rgba(255,250,230,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128) }), transparent: true, depthWrite: false, fog: false })); glow.position.set(-230, 210, 160); glow.lookAt(0, 0, 0); glow.userData.tex = 'none'; root.add(glow) // the sun's glow
   const hemi = new T.HemisphereLight('#c4d6ff', '#9aa88f', TH.hemi[1] * 0.75); root.add(hemi) // cool sky light: shadows lean blue, like the game
-  const sun = new T.DirectionalLight(new T.Color(TH.sun[0]).lerp(new T.Color('#ffe2b8'), 0.35), TH.sun[1] * 2.2); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 6; sun.shadow.blurSamples = 16; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02
+  const SUN = globalThis.FK_PHOTO ? 2.2 : 1.75   // the soft look: a gentler sun, so white floors and walls never burn out
+  const sun = new T.DirectionalLight(new T.Color(TH.sun[0]).lerp(new T.Color('#ffe2b8'), 0.35), TH.sun[1] * SUN); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 6; sun.shadow.blurSamples = 16; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 160 }); root.add(sun, sun.target)
   const fog = new T.Fog('#' + hor.getHexString(), 140, 620) // only far things fade; nothing near the camera goes milky
   const mood = (name, at = [0, 0, 0]) => {
     const dusk = name === 'dusk'
-    hemi.intensity = (dusk ? 0.85 : 1) * TH.hemi[1] * 0.75; hemi.color.set(dusk ? '#ffe6cf' : '#c4d6ff'); sun.color.set(dusk ? '#ffb37a' : '#fff1dc'); sun.intensity = TH.sun[1] * (dusk ? 2.4 : 2.2)
+    hemi.intensity = (dusk ? 0.85 : 1) * TH.hemi[1] * 0.75; hemi.color.set(dusk ? '#ffe6cf' : '#c4d6ff'); sun.color.set(dusk ? '#ffb37a' : '#fff1dc'); sun.intensity = TH.sun[1] * (dusk ? 2.4 : 2.2) * SUN / 2.2
     const o = dusk ? [-40, 16, 20] : [-30, 28, 22]; sun.position.set(at[0] + o[0], at[1] + o[1], at[2] + o[2]); sun.target.position.set(...at); sun.target.updateMatrixWorld()
     fog.color.set(dusk ? '#f4c9a4' : '#' + hor.getHexString()); dome.material.color.set(dusk ? '#f6d2c4' : '#ffffff')
   }

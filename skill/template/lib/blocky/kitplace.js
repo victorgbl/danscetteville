@@ -46,7 +46,7 @@ const TABLE = /table|desk|counter|bench|cabinet|case|locker|chest|dresser|unit|s
  * must appear. Returns { root, kind: 'room' | 'yard', kit, seed, size: [W, D] in studs, stage, plan (for life()),
  * clear, and for a yard the sky: fog, mood(name, at), sun, hemi }.
  */
-export function kitPlace({ kit, mode = 'room', seed = 1, at = [0, 0, 0], size, theme = 'sunny', night, stage, must = [], ...over } = {}) {
+export function kitPlace({ kit, mode = 'room', seed = 1, at = [0, 0, 0], size, theme = 'sunny', night, stage, must = [], rich = true, ...over } = {}) {   // rich (the default): about twice the furniture, props, wall things and a second row of buildings — a bare set does not catch the eye
   const K = KITS[kit]; if (!K) throw new Error(`kitPlace: kit "${kit}" is not loaded. Run node pf.mjs place ${kit}, then await loadKit('${kit}') in create().`)
   const R = { ...K.roles }; for (const k of Object.keys(over)) if (Array.isArray(over[k])) R[k] = over[k]
   const r = rng(seed * 31 + kit.length), root = new T.Group(), used = new Set(); root.position.set(...at)
@@ -64,7 +64,8 @@ export function kitPlace({ kit, mode = 'room', seed = 1, at = [0, 0, 0], size, t
   const tiles = room ? R.floor : (R.ground?.length ? R.ground : R.floor), tile = tiles?.length ? pick(r, tiles) : null
   const x0 = room ? -W / 2 : -W / 2 - 2 * G, x1 = -x0, z0 = -D / 2, z1 = room ? D / 2 + G : D / 2 + 3 * G
   if (tile) { const ts = (modelInfo(tile).size_m?.x ?? 2) * S, th = (modelInfo(tile).size_m?.y ?? 0.05) * S, alt = tiles.length > 1 && r() < 0.5 ? tiles.find((t) => t !== tile && Math.abs((modelInfo(t).size_m?.x ?? 0) * S - ts) < 0.1) : null
-    for (let x = x0 + ts / 2; x < x1; x += ts) for (let z = z0 + ts / 2; z < z1; z += ts) put(root, alt && (Math.round((x + z) / ts) % 5 === 0) ? alt : tile, x, z, 0, -th, used) }
+    const tone = (o) => o.traverse((q) => { if (q.isMesh) for (const mm of [].concat(q.material)) if (mm?.color && !mm.userData.toned && mm.color.r + mm.color.g + mm.color.b > 2.25) { mm.color.multiplyScalar(0.62); mm.userData.toned = true } })   // a near-white floor burns out under the sun: tone it down a step
+    for (let x = x0 + ts / 2; x < x1; x += ts) for (let z = z0 + ts / 2; z < z1; z += ts) { const p = put(root, alt && (Math.round((x + z) / ts) % 5 === 0) ? alt : tile, x, z, 0, -th, used); if (p?.m && !globalThis.FK_PHOTO) tone(p.m) } }
   const base = plain(room ? W + 1 : 900, 0.4, room ? D + G + 1 : 900, room ? mid : TH.grass, 0, tile ? -0.6 : -0.2, room ? G / 2 : 0, room ? 'tiles' : 'grass'); base.castShadow = false
 
   if (room) {
@@ -93,16 +94,17 @@ export function kitPlace({ kit, mode = 'room', seed = 1, at = [0, 0, 0], size, t
     const placed = []
     for (let x = -W / 2 + inner + 0.6; x < W / 2 - 1 && queue.length;) { const id = next(), s = sizeOf(id); if (x + s.w > W / 2 - inner) { x += 1; continue } const p = tryPut(id, x + s.w / 2, -D / 2 + inner + s.d / 2 + 0.05, 0); if (p) placed.push([id, p]); x += s.w + 0.5 + r() * 2.2 }
     for (const sd of [-1, 1]) for (let z = -D / 2 + inner + 3; z < D * 0.3 && queue.length;) { const ry = -sd * Math.PI / 2, id = next(), s = sizeOf(id, ry); const p = tryPut(id, sd * (W / 2 - inner - s.w / 2 - 0.05), z + s.d / 2, ry); if (p) placed.push([id, p]); z += s.d + 0.6 + r() * 2.4 }
-    for (let n = 0, tries = 0; n < 1 + Math.floor(r() * 2) && tries < 30; tries++) { const id = next(), x = (r() - 0.5) * (W - 8), z = -D / 2 + 5 + r() * (D * 0.35); const p = tryPut(id, x, z, pick(r, [0, Math.PI / 2, -Math.PI / 2])); if (p) { placed.push([id, p]); n++ } }
+    for (let n = 0, tries = 0, want = rich ? 3 + Math.floor(r() * 3) : 1 + Math.floor(r() * 2); n < want && tries < 60; tries++) { const id = next(), x = (r() - 0.5) * (W - 8), z = -D / 2 + 5 + r() * (D * 0.35); const p = tryPut(id, x, z, pick(r, [0, Math.PI / 2, -Math.PI / 2])); if (p) { placed.push([id, p]); n++ } }
     // ---- small things on the tables, things on the walls
     const small = R.small ?? []
-    if (small.length) for (const [id, p] of placed) { if (!TABLE.test(modelInfo(id).title ?? '') || p.box.max.y > 4.2 || p.box.max.y < 1.6) continue; const n = 1 + Math.floor(r() * 2); for (let i = 0; i < n; i++) { const sid = pick(r, small), ss = sizeOf(sid), sx = p.box.min.x + ss.w / 2 + r() * Math.max(0, p.box.max.x - p.box.min.x - ss.w), sz = (p.box.min.z + p.box.max.z) / 2; put(root, sid, sx, sz, r() * 6, p.box.max.y, used) } }
+    if (small.length) for (const [id, p] of placed) { if (!TABLE.test(modelInfo(id).title ?? '') || p.box.max.y > 4.2 || p.box.max.y < 1.6) continue; const n = rich ? 2 + Math.floor(r() * 3) : 1 + Math.floor(r() * 2); for (let i = 0; i < n; i++) { const sid = pick(r, small), ss = sizeOf(sid), sx = p.box.min.x + ss.w / 2 + r() * Math.max(0, p.box.max.x - p.box.min.x - ss.w), sz = (p.box.min.z + p.box.max.z) / 2; put(root, sid, sx, sz, r() * 6, p.box.max.y, used) } }
     const onwall = R.onwall ?? []
-    if (onwall.length) for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) {
+    if (onwall.length) for (let i = 0, n = rich ? 5 + Math.floor(r() * 3) : 2 + Math.floor(r() * 3); i < n; i++) {
       const id = pick(r, onwall), s = sizeOf(id), x = (r() - 0.5) * (W - s.w - 4), y = 4.4 + r() * 1.6
       if (placed.some(([, p]) => p.box.max.y > y - 0.3 && p.box.max.x > x - s.w / 2 && p.box.min.x < x + s.w / 2 && p.box.min.z < -D / 2 + 3)) continue
       put(root, id, x, -D / 2 + inner + s.d / 2 + 0.02, 0, y, used)
     }
+    if (rich) for (const sd of [-1, 1]) for (let t = 0; t < 12; t++) { const id = next(), s = sizeOf(id); if (s.h > 5) continue; if (tryPut(id, sd * (W / 2 - inner - s.w / 2 - 0.4 - r() * 2), D * 0.32 + r() * 2, sd * 0.3)) break }   // a foreground corner on each side: depth in the frame
   } else {
     // ---- yard: buildings along the back (front toward +z), maybe one on each side, fences, props, parked vehicles
     const bs = shuffle(r, R.building ?? [])
@@ -112,11 +114,12 @@ export function kitPlace({ kit, mode = 'room', seed = 1, at = [0, 0, 0], size, t
     const edge = R.edge ?? []
     if (edge.length) { const id = pick(r, edge), len = Math.max(sizeOf(id).w, 2); for (const sd of [-1, 1]) for (let z = -D / 2 + 6; z < D / 2 + G; z += len) { const b = new T.Box3(new T.Vector3(sd * W / 2 - 1, 0, z), new T.Vector3(sd * W / 2 + 1, 3, z + len)); if (free(b, 0)) { const p = put(root, id, sd * W / 2, z + len / 2, Math.PI / 2, 0, used); keep(p.box) } } }
     const props = R.outside?.length ? R.outside : (R.inside ?? []), queue = [...must, ...shuffle(r, props)]
-    for (let n = 0, tries = 0, want = 9 + Math.floor(r() * 6); n < want && tries < 200 && queue.length; tries++) {
+    for (let n = 0, tries = 0, want = rich ? 22 + Math.floor(r() * 8) : 9 + Math.floor(r() * 6); n < want && tries < 400 && queue.length; tries++) {
       const id = queue[n % queue.length], nearBack = r() < 0.55, x = (r() - 0.5) * (W - 6), z = nearBack ? -D / 2 + 2 + r() * 8 : -D / 2 + 10 + r() * (D * 0.7)
       if (tryPut(id, x, z, nearBack ? 0 : pick(r, [0, Math.PI / 2, Math.PI, -Math.PI / 2]))) n++
     }
     for (const id of shuffle(r, R.vehicle ?? []).slice(0, Math.floor(r() * 3))) for (let t = 0; t < 12; t++) if (tryPut(id, pick(r, [-1, 1]) * (W / 2 - 6 - r() * 4), -D / 2 + 8 + r() * D * 0.6, pick(r, [0, Math.PI]))) break
+    if (rich && bs.length) { let x2 = -W / 2 - G * 3 - r() * 8; for (let i = 0; x2 < W / 2 + G * 3; i++) { const id = bs[(i + 1) % bs.length], s = sizeOf(id); if (s.h > 60) { x2 += 4; continue } put(root, id, x2 + s.w / 2, -D / 2 - 24 - s.d / 2 - r() * 6, 0, 0, used); x2 += s.w + 1 + r() * 4 } }   // a second row: a busy skyline behind the first
     backdrop(root, r, TH, Math.max(W, D) / 2 + 40, theme === 'snow')
   }
   texturize(root)

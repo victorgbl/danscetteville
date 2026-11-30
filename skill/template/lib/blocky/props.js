@@ -92,3 +92,44 @@ export function houseFront({ wall = '#f6e7c8', roof = '#d8584a', doorColor = '#3
   const door = new T.Group(); door.position.set(-1.3, 0, -5.85); g.add(door); block(door, 2.6, 4.8, 0.18, doorColor, 1.3, 2.4, 0); ball(door, 0.13, '#f2c230', 2.3, 2.4, 0.15)
   return { root: flat(g), door, hallLight, doorZ: -5.95 }
 }
+
+// ---------------------------------------------------------------- set dressing
+const rnd = (seed) => { let s = 1 + ((seed * 7919) % 2147483646); return () => ((s = (s * 16807) % 2147483647) / 2147483647) }
+const FLOWERS = ['#ff5fb0', '#e83a3a', '#ffd21f', '#8a5bd6', '#ffffff', '#f07a1a', '#62c4f2']
+function flowerHead(parent, x, y, z, col, s = 1) { const f = new T.Group(); f.position.set(x, y, z); f.scale.setScalar(s); parent.add(f); for (let p = 0; p < 5; p++) { const b = p * (Math.PI * 2 / 5); ball(f, 0.12, col, Math.cos(b) * 0.14, 0, Math.sin(b) * 0.14, 1.2, 0.4, 0.8).rotation.y = -b } ball(f, 0.07, '#ffd21f', 0, 0.04, 0); return f }
+/** One cute outdoor or indoor thing, by kind. All are a few studs tall, front toward +z, base at y 0. */
+export const DRESS = {
+  planter: (r) => { const g = new T.Group(); block(g, 2.4, 0.8, 0.9, '#a0703a', 0, 0.4, 0); block(g, 2.2, 0.1, 0.7, '#5a3d28', 0, 0.82, 0); for (let i = 0; i < 6; i++) { tube(g, 0.025, 0.5, '#3d8b3d', -0.9 + i * 0.36, 1.05, (i % 2) * 0.2 - 0.1); flowerHead(g, -0.9 + i * 0.36, 1.32, (i % 2) * 0.2 - 0.1, FLOWERS[Math.floor(r() * FLOWERS.length)]) } return g },
+  bush: (r) => { const g = new T.Group(), c = ['#4caf50', '#3d9a46', '#5cbf5a'][Math.floor(r() * 3)]; ball(g, 0.9, c, 0, 0.8, 0); ball(g, 0.7, c, 0.8, 0.6, 0.1); ball(g, 0.7, c, -0.8, 0.6, -0.1); if (r() < 0.5) for (let i = 0; i < 5; i++) flowerHead(g, (r() - 0.5) * 2, 1.0 + r() * 0.6, 0.6 + r() * 0.2, FLOWERS[Math.floor(r() * FLOWERS.length)], 0.8); return g },
+  lamp: () => { const g = new T.Group(); tube(g, 0.12, 6, '#2a2f3a', 0, 3, 0); ball(g, 0.25, '#2a2f3a', 0, 6.05, 0); const h = new T.Mesh(new T.SphereGeometry(0.45, 20, 14), new T.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffe08a', emissiveIntensity: 0.6 })); h.position.y = 6.4; g.add(h); return g },
+  bench: () => { const g = new T.Group(); block(g, 3.4, 0.2, 1.0, '#c98a4a', 0, 1.0, 0); block(g, 3.4, 0.7, 0.15, '#c98a4a', 0, 1.6, -0.45); for (const x of [-1.4, 1.4]) block(g, 0.15, 1.0, 0.9, '#2a2f3a', x, 0.5, 0); return g },
+  parasol: (r) => { const g = new T.Group(), c = ['#e83a3a', '#2fb8a8', '#f6c445', '#ff5fb0'][Math.floor(r() * 4)]; tube(g, 0.7, 0.1, '#f6efe0', 0, 1.5, 0); tube(g, 0.08, 1.5, '#7a4a2a', 0, 0.75, 0); tube(g, 0.05, 3.4, '#f6efe0', 0, 2.2, 0); const u = new T.Mesh(new T.ConeGeometry(1.8, 0.8, 12), soft(c)); u.position.y = 3.9; u.castShadow = true; g.add(u); for (const x of [-1.1, 1.1]) { block(g, 0.6, 0.1, 0.6, '#f6efe0', x, 0.9, 0); block(g, 0.08, 0.9, 0.08, '#7a4a2a', x, 0.45, 0) } return g },
+  bin: (r) => { const g = new T.Group(), c = ['#2eaa5a', '#3d6fd6', '#f6c445'][Math.floor(r() * 3)]; tube(g, 0.45, 1.3, c, 0, 0.65, 0); tube(g, 0.5, 0.12, '#2a2f3a', 0, 1.35, 0); return g },
+  tree: (r) => { const g = new T.Group(), c = ['#4caf50', '#3d9a46', '#7cc95a', '#f0a7c8'][Math.floor(r() * 4)]; tube(g, 0.35, 3, '#7a4a2a', 0, 1.5, 0); ball(g, 1.9, c, 0, 4.4, 0); ball(g, 1.4, c, 1.2, 3.9, 0.3); ball(g, 1.3, c, -1.1, 4.0, -0.2); return g },
+  balloons: (r) => { const g = new T.Group(); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.45, y = 3.2 + (i % 2) * 0.5; ball(g, 0.4, FLOWERS[i % FLOWERS.length], x, y, 0, 1, 1.15, 1); const st = tube(g, 0.012, y - 0.4, '#f4f4f4', x / 2, (y - 0.4) / 2, 0); st.rotation.z = x * 0.12 } block(g, 0.3, 0.3, 0.3, '#7a4a2a', 0, 0.15, 0); return g },
+  sign: (r, text = ['OUVERT', 'SOLDES', 'BIENVENUE', 'MENU', 'CAFÉ'][Math.floor(r() * 5)]) => { const g = new T.Group(); for (const x of [-0.7, 0.7]) block(g, 0.12, 1.6, 0.12, '#7a4a2a', x, 0.8, 0); const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x2 = c.getContext('2d'); x2.fillStyle = '#2a2f3a'; x2.fillRect(0, 0, 256, 128); x2.fillStyle = '#ffffff'; x2.font = '800 44px Montserrat, Arial'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(text, 128, 66); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const m = new T.Mesh(new T.PlaneGeometry(1.8, 0.9), new T.MeshBasicMaterial({ map: t })); m.position.set(0, 1.9, 0.07); g.add(m); block(g, 1.9, 1.0, 0.1, '#2a2f3a', 0, 1.9, 0); return g },
+  crates: (r) => { const g = new T.Group(); block(g, 1.2, 1.0, 1.0, '#c98a4a', 0, 0.5, 0); block(g, 1.0, 0.8, 0.9, '#b07a3a', 0.15, 1.4, 0.05); for (let i = 0; i < 4; i++) ball(g, 0.18, ['#e83a3a', '#f6c445', '#8fd14f'][i % 3], -0.3 + i * 0.2, 1.05, 0.2); return g },
+  mailbox: () => { const g = new T.Group(); tube(g, 0.08, 1.6, '#7a4a2a', 0, 0.8, 0); block(g, 0.6, 0.55, 0.9, '#3d6fd6', 0, 1.8, 0); block(g, 0.05, 0.4, 0.15, '#e83a3a', 0.33, 2.1, 0.2); return g },
+  plant: (r) => { const g = new T.Group(); tube(g, 0.4, 0.8, ['#e2574c', '#f6efe0', '#3d6fd6'][Math.floor(r() * 3)], 0, 0.4, 0); for (let i = 0; i < 7; i++) { const l = ball(g, 0.22, '#3d9a46', Math.cos(i) * 0.3, 1.1 + (i % 3) * 0.25, Math.sin(i) * 0.3, 0.5, 1.6, 0.3); l.rotation.z = Math.cos(i) * 0.6 } return g },
+}
+/** A string of little flags between two points (in the parent's space), sagging in the middle. */
+export function bunting(from, to, cols = FLOWERS, n = 14) {
+  const g = new T.Group(), a = new T.Vector3(...from), b = new T.Vector3(...to)
+  for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI) * 0.9; const f = new T.Mesh(new T.ConeGeometry(0.22, 0.5, 3), soft(cols[i % cols.length])); f.rotation.x = Math.PI; f.position.copy(p).add(new T.Vector3(0, -0.25, 0)); f.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); g.add(f) }
+  const line = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, a.distanceTo(b), 4), soft('#f4f4f4')); line.position.copy(a.clone().lerp(b, 0.5)).add(new T.Vector3(0, -0.55, 0)); line.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.add(line)
+  return flat(g)
+}
+/**
+ * Fill an area with cute things so a set never looks bare: dress({ area: [x0, x1, z0, z1], keep: [[x, z, r], ...] (where people
+ * stand or walk: nothing goes there), kinds: ['planter', 'bush', 'lamp', ...] (default: an outdoor mix), count: 24, seed }).
+ * Returns a group to add (in the same space as the area). Things face +z (the camera side) and sit 1.8 studs apart or more.
+ */
+export function dress({ area, keep = [], kinds = ['planter', 'bush', 'bush', 'lamp', 'bench', 'tree', 'bin', 'parasol', 'balloons', 'sign', 'crates', 'mailbox', 'plant'], count = 24, seed = 1 } = {}) {
+  const g = new T.Group(), r = rnd(seed), [x0, x1, z0, z1] = area, spots = []
+  for (let tries = 0; spots.length < count && tries < count * 40; tries++) {
+    const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0), kind = kinds[Math.floor(r() * kinds.length)], rad = kind === 'tree' || kind === 'parasol' ? 2.4 : kind === 'bench' || kind === 'planter' ? 1.9 : 1.3
+    if (keep.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr + rad) || spots.some((s) => Math.hypot(x - s[0], z - s[1]) < s[2] + rad)) continue
+    spots.push([x, z, rad]); const o = DRESS[kind](r); o.position.set(x, 0, z); o.rotation.y = (r() - 0.5) * 0.5; o.traverse((m) => { if (m.isMesh) m.castShadow = true }); g.add(o)
+  }
+  return flat(g)
+}

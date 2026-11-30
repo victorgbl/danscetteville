@@ -11,6 +11,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { spawnSync as __respawn } from 'node:child_process'
+// Behind a proxy (school, office, cloud session) Node's fetch ignores HTTPS_PROXY unless NODE_USE_ENV_PROXY is set: run again with it.
+if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) { const r = __respawn(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, NODE_USE_ENV_PROXY: '1', NODE_NO_WARNINGS: '1' } }); process.exit(r.status ?? 1) }
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), DIR = path.join(ROOT, 'models'), API = 'https://polyfork.dev/api'
 const UA = { 'user-agent': 'pals-shorts-skill/1.0 (video toolkit; fetches only what a story needs)' }

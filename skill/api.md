@@ -119,6 +119,13 @@ On a character `c`:
 - `wantedPoster({ title, lines, small, blob })` → a 2.4 × 3 poster with a blurred photo; a name the twist depends on goes in `small`.
 - `houseFront({ wall, roof, doorColor, hall })` → `{ root, door, hallLight }`: a house whose door (`door.rotation.y = -t * Math.PI / 2`) opens onto a lit hall; someone waiting inside stands at z -6.9, in the doorway at -6.2.
 
+## Dressing a set
+`import { dress, DRESS, bunting } from '../lib/blocky/index.js'`
+- `dress({ area: [x0, x1, z0, z1], keep: [[x, z, r], ...], kinds, count = 24, seed })` → a group of cute things spread over the area, 1.8 studs apart or more, never inside a `keep` circle (put one on the stage where people stand and walk, and one on the camera's line). Kinds (`DRESS`): planter, bush, lamp, bench, parasol, bin, tree, balloons, sign, crates, mailbox, plant. Indoors pass `kinds: ['plant', 'crates', 'sign', 'balloons', 'lamp']`.
+- `bunting([x, y, z], [x, y, z], colours?)` → a string of little flags between two points, sagging in the middle.
+- `DRESS.<kind>(rng)` builds one thing if you want to place it yourself.
+- `kitPlace({ ..., rich: true })` is the default: rich rooms and yards. `rich: false` gives the old sparse layout.
+
 ## Beat ids
 Give every beat an `"id"` in story.json and switch on it in `update`: `const id = env.beat.id; if (id === 'hook') { … }`. Line numbers change when a line is cut (`node voice.mjs cut-line <n>`); ids do not.
 

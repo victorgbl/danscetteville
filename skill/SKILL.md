@@ -130,6 +130,8 @@ Tell the person in 5–8 lines, then build without waiting:
   2. **A world** (`world:<kind>`): `suburb`, `meadow`, `plaza` or `city`, with the story's own houses and cars.
   3. **A room** (`room:<kind>`): `living`, `classroom`, `diner`, `library`, `bedroom`.
   4. **By hand** (`hand`, with a `why`): only for what nothing else has.
+  **Kits first, always:** they bring real buildings, furniture and props, and nothing hand-made looks as good. `pf.mjs` goes through a proxy by itself; in a locked-down cloud session the host `polyfork.dev` must be allowed (ask for it once, it is free). A set built by hand without dressing looks bare and nobody stops scrolling for it.
+  **Every place is dressed** (look.md, "Sets that catch the eye"): `kitPlace` is rich by default; around the stage add `dress({...})` (planters, bushes, lamps, benches, parasols, balloons, signs…) behind, beside and in the front corners, plus `bunting` or lamps for colour. A hand-built place gets at least 20 dressed things.
   Write the plan into `story.json` `"places"` (api.md, "The place plan"). Pick a theme (`sunny` or `pastel` suit this soft look best; `autumn`, `snow`, `night` when the story needs them) and a seed the history doesn't show.
 - **Effects, line by line:** name what each line shows happening and the engine tool for it: something appearing or turning real → `d.appear` (sparkles); vanishing → `d.vanish`; a crash or a hit → `d.knock` + `d.shake`; magic, music, a bird → `d.burst('sparkle' | 'notes' | 'feathers')`; a note, a sign or a clock the story mentions → `d.insert`; **only when the story is about drawing** → `sketchbook`/`drawOn`; someone in the air → `d.fall`/`d.jump`; a car → `d.drive`. Use an effect where the line really has an event, never one that doesn't fit the story. Dust on landings, take-offs, hits and braking comes by itself.
 - **Moods:** which shots go `night`, `danger`, `memory`, `warm` or `cold`.
@@ -144,6 +146,7 @@ Write `scenes/<name>.js`. Read `look.md` (shot rules) and `api.md` (what you can
    - **the spoiler map holds:** no face, tail, name or object of the twist in any shot before its line
    - **logic and continuity:** a door that was opened stays open, a held thing stays in the hand, people are where the last shot left them
    - **physics:** feet on the ground or on a seat, held things in the hand (not floating), nobody through a door, wall or table, flips turn round the body's middle, anything seen through a door or window has a real room behind it (never a flat dark panel)
+   - **eye-catching:** at least 5 different, colourful things behind the people in every shot; no shot where bare floor, bare wall or empty sky fills more than about 40 % of the picture; white floors and walls never burn out
    - **framing:** both people whole in a two-shot, the speaker's face visible (not the back of the head, not behind a table or a bouquet), nothing big blocking the lens, no black sky, every set has a background
    - every face readable and expressive, nothing cut off, nobody hidden behind a prop or a caption (the bottom third is for captions)
    - the thing each line talks about is in the picture, and every action it names is visible

@@ -62,6 +62,15 @@ A character who doesn't move looks broken. Every visible character does at least
 - **Continuity:** a door opened in one shot is still open in the next; someone who ran off is not standing in the next shot.
 - **Real things look like the real thing:** flowers have stems and petals (`bouquet()`), not coloured balls; a pet has a face, legs and a wagging tail (`dog()`).
 
+## Sets that catch the eye
+A plain set is the fastest way to lose the viewer: three walls and a floor read as unfinished, even with great characters in front.
+- **Start from a kit** (`kitPlace`, rich by default: twice the furniture, things on the tables, 5–7 things on the walls, a second row of buildings on the skyline). Rooms from `indoor()` and hand-built boxes are the fallback, and they must be dressed.
+- **Dress in three layers** with `dress({ area, keep })`: the back (behind the people, 3–10 studs away: planters, trees, signs, a stall), the sides, and a foreground corner (a bush, a lamp, a parasol at the edge of the frame, out of the stage). Keep the stage and the line from the camera to the faces free (`keep`).
+- **Colour:** at least three accent colours in every background (bunting, flowers, awnings, balloons, painted doors); one strong colour per main character stays the brightest thing on them.
+- **Fill the frame:** shoot toward buildings and props, not toward open floor or sky; low angles show the skyline, high angles show a busy floor.
+- **Life in the background:** walkers from `life()`, a lamp glowing at dusk, flags moving, a bird. Something always moves.
+- **Light:** the soft look keeps white floors and walls light grey; never put a character against a big plain white surface.
+
 ## Framing that works
 - **Two people:** `d.shot('two', a, { with: b })` keeps both whole and on the side they face. Hand-made two-shots cut someone off on a 9:16 frame almost every time.
 - **The speaker's face is always visible:** no back-of-the-head shots while someone talks, nothing between the lens and the face (a table top, a bouquet, a shoulder).

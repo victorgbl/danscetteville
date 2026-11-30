@@ -17,7 +17,7 @@ export function grade(ctx, W, H, { sat = 1.0, look = 'none', amount = 1, lift = 
   const bd = bx.getImageData(0, 0, W / 4, H / 4).data, id = ctx.getImageData(0, 0, W, H), d = id.data, src = new Uint8ClampedArray(d), s = Math.max(1, Math.round(W * 0.0016)), bw = W / 4
   if (!VIG) { VIG = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const r = Math.hypot((x - W / 2) / (W / 2), (y - H / 2) / (H / 2)) / 1.414; VIG[y * W + x] = 1 - 0.11 * Math.pow(cl((r - 0.45) / 0.55), 1.5) } }
   const lk = Math.max(0, LOOKS.indexOf(look))
-  const LUT = new Float32Array(256); for (let v = 0; v < 256; v++) LUT[v] = 255 * Math.pow(v / 255, lift)
+  const LUT = new Float32Array(256), knee = globalThis.FK_PHOTO ? 1 : 0.8; for (let v = 0; v < 256; v++) { let x = Math.pow(v / 255, lift); if (x > knee) x = knee + (x - knee) * 0.55; LUT[v] = 255 * x }   // the soft look: a gentle shoulder, white floors and walls stay light grey instead of burning out
   for (let y = 0; y < H; y++) { const by = Math.min(H / 4 - 1, y >> 2) * bw
     for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, bi = (by + Math.min(bw - 1, x >> 2)) * 4
       let r = LUT[src[i]] + bd[bi] * bloom, g = LUT[src[i + 1]] + bd[bi + 1] * bloom, b = LUT[src[i + 2]] + bd[bi + 2] * bloom
