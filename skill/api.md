@@ -87,6 +87,7 @@ The look: a big soft head with full cheeks and a drawn face (white eyes with a c
 - `pants`: `{ kind: 'plain' | 'jeans' | 'shorts' | 'skirt' | 'stripe', color, shoes? }`.
 - `hair`: `{ style, color, tie? }`. Styles (`HAIR_STYLES`): `short`, `swept` (side parting with a quiff), `messy`, `spiky`, `buzz`, `bob`, `long`, `bun`, `ponytail`, `pigtails` (`tie` = the hair-tie colour), `afro`, `curly`, `mohawk`, `balding`, `none`.
 - `face` (optional, everything has a seeded default): `{ iris: '#2a3f6a', brow, lips, eyeSize: 0.9..1.15, eyeGap: 0.9..1.1, mouthWide: 0.85..1.2, nose: 'curve' | 'button' | 'dot', freckles: true, mole: [x, y], lashes: true, glasses: true | colour, shades: true, moustache: true, beard: true }`.
+- Faces include `eerie` (pinpoint eyes, wide fixed smile: the thing that is wrong in a mystery) and `still` (serious stare).
 - `build`: `'slim' | 'normal' | 'round'`. `scale`: 1 for a teen or adult, 0.8 for a small child, 1.08 for a tall adult.
 
 On a character `c`:

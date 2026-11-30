@@ -84,7 +84,7 @@ const FW = 0.9, FH = 1.0 // half-size of the face picture in studs (it covers th
 const faceGeo = () => gridGeo(48, 64, (u, v) => headPoint(0.12 + u * (Math.PI - 0.24), (v - 0.5) * 2.2, 0.004), { uv: (p) => [p.x / (2 * FW) + 0.5, p.y / (2 * FH) + 0.5] })
 
 // ---------- the face: drawn smooth, like a party-game avatar ----------
-export const PAL_FACES = ['neutral', 'smile', 'smirk', 'frown', 'sad', 'angry', 'determined', 'oh', 'talk', 'scream', 'shout', 'scared', 'freezing', 'cry', 'glasses', 'happy', 'sleep', 'grin', 'cute', 'wink', 'love', 'cool', 'worried', 'teeth', 'dizzy', 'epic', 'laugh', 'squint', 'bored', 'cat', 'tongue', 'stare', 'star', 'spiral', 'fang', 'lash', 'buck', 'shy', 'sharp', 'fangs', 'xd', 'shock', 'sweat', 'tear', 'shine', 'mad', 'blank', 'blink']
+export const PAL_FACES = ['neutral', 'smile', 'smirk', 'frown', 'sad', 'angry', 'determined', 'oh', 'talk', 'scream', 'shout', 'scared', 'freezing', 'cry', 'glasses', 'happy', 'sleep', 'grin', 'cute', 'wink', 'love', 'cool', 'worried', 'teeth', 'dizzy', 'epic', 'laugh', 'squint', 'bored', 'cat', 'tongue', 'stare', 'star', 'spiral', 'fang', 'lash', 'buck', 'shy', 'sharp', 'fangs', 'xd', 'shock', 'sweat', 'tear', 'shine', 'mad', 'blank', 'blink', 'eerie', 'still']
 /**
  * Each face is eyes + brows + mouth + extras.
  * eyes: open | wide | small | squint | half | happy (^ ^) | closed (sleeping) | tight (> <) | wink | x | spiral | star | heart | sparkle | down | sad | angry | none
@@ -103,6 +103,7 @@ const FACE_DEF = {
   lash: ['open', 'flat', 'smile', { lashes: 1 }], buck: ['open', 'up', 'buck'], shy: ['down', 'worried', 'small', { blush: 1 }], sharp: ['angry', 'angry', 'sharp'],
   fangs: ['open', 'up', 'fangs'], xd: ['tight', 'up', 'laugh'], shock: ['wide', 'up', 'o2'], sweat: ['open', 'worried', 'grin', { sweat: 1 }],
   tear: ['sad', 'sad', 'sad', { tear: 1 }], shine: ['sparkle', 'up', 'smile'], mad: ['angry', 'angry', 'teeth'], blank: ['open', 'none', 'none'], blink: ['closed', 'flat', 'rest'],
+  eerie: ['small', 'flat', 'grin'] /* horror: pinpoint eyes over a wide fixed smile */, still: ['open', 'flat', 'flat'] /* a blank, serious stare */,
 }
 /** Faces whose mouth can follow the voice (the others already hold their mouth open in a shape). */
 const LIPSYNC = new Set(['neutral', 'smile', 'smirk', 'frown', 'sad', 'angry', 'determined', 'oh', 'talk', 'freezing', 'glasses', 'happy', 'sleep', 'cute', 'wink', 'love', 'cool', 'worried', 'squint', 'bored', 'stare', 'star', 'shy', 'lash', 'tear', 'shine', 'sweat', 'grin', 'epic', 'fang', 'fangs', 'buck', 'blink', 'shock', 'scared', 'dizzy', 'spiral', 'tongue', 'cat', 'laugh', 'xd', 'mad', 'teeth'])

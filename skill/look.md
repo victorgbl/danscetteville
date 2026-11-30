@@ -42,6 +42,7 @@ A character who doesn't move looks broken. Every visible character does at least
 - Build up: `neutral` → `oh` → `scared` → `scream`. Don't open on the biggest face.
 - The yelling and crying faces keep their own mouths; all others lip-sync when that character is the one speaking.
 - The eyes blink by themselves every few seconds; on a punchline word, set a face so the joke lands with open eyes.
+- **Mystery and horror:** `eerie` (pinpoint eyes over a wide fixed smile) for the thing that is wrong, `still` (open eyes, flat mouth) for a serious face. Nobody does goofy faces in a mystery; the fear comes from light, slow moves and what is behind a door.
 
 ## Places and light
 - **The world is never the same twice:** pick a kind of place (suburb, meadow, town square, shop street), a theme and a new seed for every video, and never the kind the last video used. The viral shorts each live somewhere different: a suburb, a grass field with a hill, a grey winter town.
@@ -61,6 +62,14 @@ A character who doesn't move looks broken. Every visible character does at least
 - **Nobody inside furniture or walls:** a `MOVED` line means the engine pushes them out every frame and the shot jitters (it looks like 2 frames a second). Move them to open ground.
 - **Continuity:** a door opened in one shot is still open in the next; someone who ran off is not standing in the next shot.
 - **Real things look like the real thing:** flowers have stems and petals (`bouquet()`), not coloured balls; a pet has a face, legs and a wagging tail (`dog()`).
+
+## One coherent world (mystery, drama, anything that must feel real)
+- **Build one place for the whole story** and come back to it: the same street, the same houses, the same tower in every shot. Plan it on paper first (where the road goes, which way the houses face, where the camera stands), then build it once in `create()` and share it between beats.
+- **Every house faces where the story needs it** (a ring round a square, a row along a street) and every detail has a reason (a stone on every door, a lamp at every porch). Random kit layouts mixed from several places look incoherent.
+- **A shape the story names is really there:** if the streets draw a symbol, lay them out to draw it, and check the top view.
+- **Turned models are not obstacles:** a model turned at an angle has a wider box than itself, and the engine pushes people out of it (`MOVED`). Mark turned houses and props `userData.shell = true` and place people by hand in front of them.
+- **The camera stays on the open side of walls:** one-sided walls vanish from behind, so a camera inside a house or behind a room wall shows the outside through it. For a face at a door, shoot from the side (profile), never from between the person and the door.
+- **Time of day changes inside the story:** golden dusk, then the sun touching the trees, then night with lit windows. Mix the sky, the sun and the fog per shot; lamps and windows glow only once it is dark.
 
 ## Sets that catch the eye
 A plain set is the fastest way to lose the viewer: three walls and a floor read as unfinished, even with great characters in front.
